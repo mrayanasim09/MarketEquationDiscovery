@@ -9,13 +9,13 @@ import warnings
 
 import numpy as np
 import torch
+from sklearn.ensemble import HistGradientBoostingRegressor
 from statsmodels.tsa.api import VAR
 from statsmodels.tsa.arima.model import ARIMA
 from statsmodels.tsa.exponential_smoothing.ets import ETSModel
 from statsmodels.tsa.statespace.dynamic_factor import DynamicFactor
 from torch import nn
 
-from src.models.baselines import gradient_boosting_regressor
 from src.models.neural import MLP, SequenceLSTM, TemporalConvNet
 from src.models.training import fit_neural, seed_everything
 from src.models.v2_2.config import CONFIG
@@ -201,7 +201,7 @@ def forecast(name: str, panel: Panel, horizon: int, t: int, seed: int | None = N
         if name == "ridge":
             return ridge_fit_predict(x, target, x_new, PARAMETERS["ridge"]["penalty"]), no_fallback
         if name == "gradient_boosting":
-            return gradient_boosting_regressor().fit(x, target).predict(x_new), no_fallback
+            return HistGradientBoostingRegressor(**PARAMETERS["gradient_boosting"]).fit(x, target).predict(x_new), no_fallback
         x, x_new = _standardise(x, x_new)
         network = MLP(x.shape[-1], PARAMETERS["network"]["hidden_dim"])
         fit_neural(network, x, target, PARAMETERS["network"]["epochs"], PARAMETERS["network"]["learning_rate"])
@@ -216,8 +216,8 @@ def forecast(name: str, panel: Panel, horizon: int, t: int, seed: int | None = N
         return _predict(network, by_country[1]), no_fallback
 
     def graphs(source: Panel, origin: int) -> np.ndarray:
-        # The random graph depends on the seed and the quarter, so a quarter keeps its graph.
-        return np.stack([build(source.trade[q], variant, np.random.default_rng(seed + q)) for q in range(origin - LOOKBACK, origin)])
+        # A quarter keeps its random graph. [seed, q], not seed + q: the sum gives one seed's graph to the next.
+        return np.stack([build(source.trade[q], variant, np.random.default_rng([seed, q])) for q in range(origin - LOOKBACK, origin)])
 
     graph, graph_new = np.stack([graphs(train_panel, s) for s in origins]), graphs(panel, t)[None]
     network = _fit_graph({"gcn": GCN, "temporal_graph": TemporalGraph}[name](2, hidden), x, graph, y)

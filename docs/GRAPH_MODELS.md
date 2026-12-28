@@ -1,6 +1,8 @@
 # Graph models
 
-Both models are written in plain PyTorch in `src/models/neural.py`. They have no attention and no dropout.
+This page describes the v2.1 models and graphs that the paper reports. Their code is in commit `9deb0a6`. The corrected versions are in `src/models/v2_2/`.
+
+Both models are written in plain PyTorch. They have no attention and no dropout.
 
 - **GCN:** one graph convolution with hidden size 16, a ReLU and a linear output. It sees the latest available quarter.
 - **Temporal Graph:** the same convolution on each of the last four quarters, followed by an LSTM and a linear output.

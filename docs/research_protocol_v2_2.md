@@ -6,6 +6,8 @@ The test period is the same as in v2.1, and its results were known when these co
 
 A two-seed trial was run on 2026-12-29 to check the code. The errors of the non-graph models were read, but the comparisons between graphs were not.
 
+**Amendment, 2026-12-29.** The random graphs were seeded with seed + quarter, so one seed reused the shuffles of the next seed from a neighbouring quarter. They are now seeded with the pair (seed, quarter). The error was found during the first full run, before any of its results were read. Only the `degree_preserving_random` forecasts change, and with them the tests on that graph and the adjusted p-values of its family.
+
 ## Question
 
 Does a trade graph lower the error of a graph neural network, compared with the same network without neighbours and with equally weighted neighbours?
@@ -54,4 +56,4 @@ All results are reported, whatever they show.
 .venv/bin/python -m src.models.v2_2.run
 ```
 
-Going by the trial, a full run should take about 30 minutes on a laptop with four free cores. The command refuses to start if `src/` or `data/processed/` has uncommitted changes, or if results already exist. It writes `forecasts`, `calibration_forecasts`, `metrics` and `tests` as parquet files, plus `manifest.json`, to `experiments/results/v2_2/`.
+A full run takes under an hour on a laptop with four free cores. The command refuses to start if `src/` or `data/processed/` has uncommitted changes, or if results already exist. It writes `forecasts`, `calibration_forecasts`, `metrics` and `tests` as parquet files, plus `manifest.json`, to `experiments/results/v2_2/`.

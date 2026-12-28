@@ -22,14 +22,15 @@ import pandas as pd
 import torch
 from scipy import stats
 
+from src.acquisition.common import sha256
+from src.config import ROOT
 from src.models.evaluate_benchmark_engine_v2_1 import score_forecasts
-from src.models.provenance import build_execution_provenance, sha256_file
+from src.models.provenance import build_execution_provenance
 from src.models.v2_2.config import CONFIG, CONFIG_PATH
 from src.models.v2_2.evaluate import paired_tests
 from src.models.v2_2.forecasters import forecast
-from src.models.v2_2.panel import Panel, load_panel
+from src.models.v2_2.panel import DATA_FILES, Panel, load_panel
 
-ROOT = Path(__file__).resolve().parents[3]
 RESULTS = ROOT / "experiments/results/v2_2"
 KEYS = ["model", "graph_variant", "horizon"]
 
@@ -112,6 +113,7 @@ def main() -> None:
         sys.exit(f"commit these files first, so the recorded commit holds the code that ran:\n{changes}")
 
     started = time.time()
+    provenance = build_execution_provenance(CONFIG_PATH, DATA_FILES)
     panel = load_panel()
     calibration_jobs, test_jobs = calibration_tasks(panel), task_list(panel)
     frames = []
@@ -128,7 +130,6 @@ def main() -> None:
     if len(forecasts) != expected or not np.isfinite(forecasts[["mean", "actual"]]).all().all():
         raise RuntimeError(f"expected {expected} finite forecasts, got {len(forecasts)} rows")
 
-    provenance = build_execution_provenance(CONFIG_PATH)
     scales = interval_scales(calibration)
     forecasts = add_intervals(forecasts, scales).assign(**provenance)
     outputs = {
@@ -144,7 +145,7 @@ def main() -> None:
         **provenance, "config": CONFIG, "seeds": seeds, "minutes": round((time.time() - started) / 60, 1),
         "fallback_share": forecasts.groupby("model")["fallback"].mean().loc[lambda share: share > 0].to_dict(),
         "interval_scales": scales.reset_index(name="scale").to_dict("records"),
-        "output_sha256": {name: sha256_file(folder / f"{name}.parquet") for name in outputs},
+        "output_sha256": {name: sha256(folder / f"{name}.parquet") for name in outputs},
         "python": sys.version, "platform": platform.platform(),
         "packages": {name: version(name) for name in ("numpy", "pandas", "scipy", "statsmodels", "scikit-learn", "torch")},
     }

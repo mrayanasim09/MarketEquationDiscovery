@@ -7,10 +7,15 @@ from __future__ import annotations
 
 import numpy as np
 
-from src.models.graphs.factory import row_normalize
 from src.models.v2_2.config import CONFIG
 
 GRAPH_VARIANTS = tuple(CONFIG["graph_variants"])
+
+
+def row_normalize(a: np.ndarray) -> np.ndarray:
+    """Divide each row by its sum; a row of zeros stays zero."""
+    total = a.sum(axis=1, keepdims=True)
+    return a / np.where(total > 0, total, 1.0)
 
 
 def build(trade: np.ndarray, variant: str, rng: np.random.Generator, top_k: int = 5) -> np.ndarray:

@@ -7,7 +7,12 @@ import json
 from itertools import product
 
 from src.config import ROOT
-from src.ingestion.common import TRADE_FILE, append_rows, load_verified_record, trade_row
+from src.ingestion.common import (
+    TRADE_FILE,
+    append_rows,
+    load_verified_record,
+    trade_row,
+)
 from src.ingestion.macro_ingest import EUROSTAT_TO_ISO3, flat_index, ordered_categories
 from src.validate_v2_inputs import TRADE_COLUMNS
 
@@ -44,7 +49,7 @@ def main() -> int:
         if reporter not in EUROSTAT_TO_ISO3 or partner not in EUROSTAT_TO_ISO3:
             raise ValueError(f"Comext geography has no configured ISO3 mapping: {reporter}, {partner}")
         rows.append(trade_row(record, exporter=EUROSTAT_TO_ISO3[reporter], importer=EUROSTAT_TO_ISO3[partner], observation_period=periods[time_index], trade_value=value, currency_unit="EUR, current"))
-    count = append_rows(path=TRADE_FILE, columns=TRADE_COLUMNS, key_columns=["exporter", "importer", "observation_period", "source_identifier"], rows=rows)
+    count = append_rows(path=TRADE_FILE, columns=TRADE_COLUMNS, key_columns=["exporter", "importer", "observation_period"], rows=rows)
     print(f"Ingested {count:,} observed Eurostat Comext monthly export values into {TRADE_FILE}")
     return 0
 

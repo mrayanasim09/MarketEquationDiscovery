@@ -11,7 +11,14 @@ import json
 
 import pandas as pd
 
-from src.transform.common import COUNTRIES_FILE, MACRO_RAW, TRADE_RAW, V2_PROCESSED, ensure_output_dir, require_validated_raw
+from src.transform.common import (
+    COUNTRIES_FILE,
+    MACRO_RAW,
+    TRADE_RAW,
+    V2_PROCESSED,
+    ensure_output_dir,
+    require_validated_raw,
+)
 
 REQUIRED_VARIABLES = ("HICP_CP00_INDEX", "HICP_CP045_ENERGY_INDEX")
 OUT_FILE = V2_PROCESSED / "quarterly_hicp_panel.csv"

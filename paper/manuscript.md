@@ -369,7 +369,7 @@ The last result cannot be read as evidence that trade links are uninformative, b
 
 HICP and energy prices come from the Eurostat HICP database, and bilateral trade from Eurostat Comext. The code, configuration, raw and processed data are at <https://github.com/mrayanasim09/MarketEquationDiscovery>. The forecast, metric and test files are not in the repository; Section 3.4 lists their hashes. An earlier and different version of this project is on SSRN: <https://doi.org/10.2139/ssrn.7009041>.
 
-The script `reproduce.sh` runs the full benchmark. The last recorded run took 19.6 hours on a laptop. Because the self-loop has been corrected in the code, a new run will not reproduce the GNN results reported here.
+The script `reproduce.sh` runs a corrected version of the benchmark (v2.2), not the run reported here. The code that produced the reported results was removed from the current version and remains in the repository history. Because the self-loop had already been corrected in it, it will not reproduce the GNN results reported here.
 
 # Declarations
 

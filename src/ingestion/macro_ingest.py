@@ -13,7 +13,12 @@ import json
 from itertools import product
 
 from src.config import ROOT
-from src.ingestion.common import MACRO_FILE, append_rows, load_verified_record, macro_row
+from src.ingestion.common import (
+    MACRO_FILE,
+    append_rows,
+    load_verified_record,
+    macro_row,
+)
 from src.validate_v2_inputs import MACRO_COLUMNS
 
 EUROSTAT_TO_ISO3 = {
@@ -93,7 +98,7 @@ def main() -> int:
     count = append_rows(
         path=MACRO_FILE,
         columns=MACRO_COLUMNS,
-        key_columns=["entity_id", "observation_date", "variable", "source_identifier"],
+        key_columns=["entity_id", "observation_date", "variable"],
         rows=rows,
     )
     print(f"Ingested {count:,} observed Eurostat HICP values into {MACRO_FILE}")

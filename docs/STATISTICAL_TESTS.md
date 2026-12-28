@@ -1,6 +1,6 @@
 # Statistical tests
 
-The code is in `src/models/evaluate_benchmark_engine_v2_1.py`.
+This page describes the v2.1 tests that the paper reports. Their code is in commit `9deb0a6`. The corrected tests are in `research_protocol_v2_2.md`.
 
 - **Comparison:** each GNN, graph, seed and horizon is compared with seven models: ARIMA, ETS, dynamic factor, ridge, gradient boosting, LSTM and TCN. Persistence, the MLP, the VAR and the BVAR are not tested.
 - **Loss:** absolute error, averaged over countries at each forecast origin.

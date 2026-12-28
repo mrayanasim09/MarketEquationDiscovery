@@ -56,6 +56,8 @@ def download_raw(
 ) -> dict[str, str]:
     """Write the unmodified response bytes and return response metadata."""
     require_official_https(url)
+    if destination.exists():
+        raise FileExistsError(f"raw file already exists: {destination}; use a new release-specific source identifier")
     destination.parent.mkdir(parents=True, exist_ok=True)
     response = requests.get(url, headers=headers, timeout=timeout_seconds)
     response.raise_for_status()

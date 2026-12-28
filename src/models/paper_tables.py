@@ -8,13 +8,12 @@ from __future__ import annotations
 
 import re
 import sys
-from pathlib import Path
 
 import pandas as pd
 
+from src.config import ROOT
 from src.models.storage_v2_1 import RESULTS
 
-ROOT = Path(__file__).resolve().parents[2]
 PAPER = ROOT / "paper/manuscript.md"
 SAMPLES = ROOT / "data/processed/v2/forecast_samples.csv"
 GRAPH_MODELS = ["gcn", "temporal_graph"]

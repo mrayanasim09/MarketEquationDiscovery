@@ -4,4 +4,4 @@ Inflation and energy prices come from the Eurostat HICP database (https://ec.eur
 
 The code, configuration, raw data and processed data are at https://github.com/mrayanasim09/MarketEquationDiscovery under the MIT licence. The forecast, metric and test files are not in the repository because of their size. Section 3.4 of the paper lists their hashes.
 
-`reproduce.sh` runs the full benchmark. The graph construction was corrected after the saved run, so a new run does not reproduce the reported GNN results.
+`reproduce.sh` runs a corrected version of the benchmark (v2.2), not the run reported in the paper. The code that produced the reported results was removed from the current version and remains in the repository history. Because the self-loop had already been corrected in it, it will not reproduce the GNN results reported in the paper.

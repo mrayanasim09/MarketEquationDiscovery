@@ -13,7 +13,13 @@ import json
 import numpy as np
 import pandas as pd
 
-from src.transform.common import COUNTRIES_FILE, TRADE_RAW, V2_PROCESSED, ensure_output_dir, require_validated_raw
+from src.transform.common import (
+    COUNTRIES_FILE,
+    TRADE_RAW,
+    V2_PROCESSED,
+    ensure_output_dir,
+    require_validated_raw,
+)
 
 EDGES_FILE = V2_PROCESSED / "quarterly_trade_edges_directed.csv"
 QUARTERS_FILE = V2_PROCESSED / "quarters.json"

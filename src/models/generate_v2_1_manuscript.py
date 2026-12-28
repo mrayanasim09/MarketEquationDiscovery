@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import sys
-from pathlib import Path
 
 # Use Agg backend for matplotlib to prevent GUI errors in headless environment
 import matplotlib
@@ -12,11 +11,8 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.append(str(ROOT))
-
-from src.models.paper_tables import CONTROL, GRAPH_MODELS, NAMES  # noqa: E402
-from src.models.storage_v2_1 import RESULTS  # noqa: E402
+from src.models.paper_tables import CONTROL, GRAPH_MODELS, NAMES
+from src.models.storage_v2_1 import RESULTS
 
 
 def main() -> int:

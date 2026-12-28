@@ -16,6 +16,7 @@
     "var": {"lags": 1},
     "shrinkage_var": {"penalty": 1.0},
     "ridge": {"penalty": 1.0},
+    "gradient_boosting": {"max_iter": 100, "learning_rate": 0.05, "l2_regularization": 1.0, "random_state": 0},
     "network": {"hidden_dim": 16, "epochs": 30, "learning_rate": 0.01}
   },
   "graph_variants": ["import_share", "export_share", "undirected", "log_trade", "top_k_incoming", "degree_preserving_random", "uniform", "identity_no_trade"],

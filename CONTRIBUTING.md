@@ -28,7 +28,7 @@ If you wish to submit code changes (e.g., bug fixes or performance improvements)
 
 ## Testing
 When submitting changes that affect the data processing or modeling pipeline:
-- Ensure that the reproduction scripts (`reproduce.sh` or `reproduce.ps1`) complete successfully.
-- Verify that the final outputs maintain statistical equivalence to the published benchmark results (matching the published cryptographic hashes where applicable).
+- Run the tests: `python -m pytest`.
+- Run `python -m src.models.v2_2.run --trial FOLDER`, which uses two seeds.
 
 Thank you for helping improve the robustness and reproducibility of this research!

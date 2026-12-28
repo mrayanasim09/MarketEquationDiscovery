@@ -35,7 +35,7 @@ What the saved results show:
 │   └── build.py                 # Builds the LaTeX, PDF and Word copies
 ├── src/
 │   ├── acquisition/             # Downloads
-│   ├── ingestion/               # Parsing (cannot run at present, see docs/ARCHITECTURE.md)
+│   ├── ingestion/               # Parsing
 │   ├── transform/               # Quarterly features and trade matrices
 │   └── models/                  # Models, benchmark, evaluation, tables and figures
 ├── tests/
@@ -68,19 +68,13 @@ conda activate inflation-gnn
 
 ## Running the benchmark
 
-Check the configuration (a few seconds):
-
-```bash
-python -m src.models.validate_v2_1_contract
-```
-
-Run everything. The last recorded run took 19.6 hours on an Apple Silicon laptop, without a GPU:
+Run the corrected benchmark (v2.2). It needs Python 3.12 or newer, takes under an hour on an Apple Silicon laptop, and writes to `experiments/results/v2_2/`:
 
 ```bash
 ./reproduce.sh
 ```
 
-The result files are too large for the repo, so the next commands need a completed run. They rebuild the analysis, the figures, the paper's tables and the paper itself:
+The paper still reports the earlier v2.1 results. Their files are too large for the repo, so the next commands work only where those files exist. They rebuild the analysis, the figures, the paper's tables and the paper itself:
 
 ```bash
 python -m src.models.analyze_v2_1_results
@@ -89,13 +83,7 @@ python -m src.models.paper_tables
 python paper/build.py
 ```
 
-A new run will not reproduce the GNN results in the paper, because the graph code was corrected after the saved run.
-
-The corrected benchmark (v2.2) runs separately and writes to `experiments/results/v2_2/`:
-
-```bash
-python -m src.models.v2_2.run
-```
+The v2.2 run does not reproduce the v2.1 numbers, because it corrects the errors listed in the paper's limitations. The v2.1 engine was removed; its last version is in commit `9deb0a6`.
 
 ---
 

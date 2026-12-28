@@ -1,6 +1,6 @@
 # Reading the result files
 
-The files are in `experiments/results/v2_1/`. They are not in the repo; a full run creates them. Every file also has the columns `run_id`, `git_commit`, `dataset_version`, `configuration_id` and `execution_timestamp`.
+The files are in `experiments/results/v2_1/`. They hold the v2.1 results that the paper reports, and are not in the repo because of their size. Every file also has the columns `run_id`, `git_commit`, `dataset_version`, `configuration_id` and `execution_timestamp`.
 
 | File | Rows | One row per |
 |---|---:|---|

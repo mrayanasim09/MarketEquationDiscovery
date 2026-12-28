@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
-- Corrected benchmark in `src/models/v2_2`. The full run has not been done.
+- Corrected benchmark in `src/models/v2_2`. The first full run (commit `9deb0a6`) predates the random-graph seeding fix, so it needs a rerun.
 - `src/models/paper_tables.py`, which writes the paper's tables from the result files, and `paper/build.py`, which builds the LaTeX, PDF and Word copies.
 - Tests for the graphs, data transformation, paper tables and corrected benchmark. GitHub Actions now runs them.
 
@@ -16,10 +16,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Table 6 of the paper reported 7, 4 and 3 of 20 seeds beating ARIMA. The result file says 0 in each case.
 - The BVAR tuning record, which came from no run, was replaced with a real validation.
 - The paper and docs no longer describe a Minnesota prior, attention layers or tuning that the code does not have.
+- Data ingestion runs again: `src/validate_v2_inputs.py`, deleted in 0f11c14, is restored without its check of processed files.
+- A second download no longer overwrites an archived file, and a month that is already in the raw tables is refused.
+- Random graphs in v2.2 are independent between seeds.
+- v2.2 results record the commit at the start of the run and the hashes of the files it reads.
+- `reproduce.sh` and `reproduce.ps1` run v2.2 and require Python 3.12.
 
 ### Removed
 - Four citations that could not be found in Crossref or by web search.
 - The old v2 engine, scripts that patched the paper by hand, the unused IMF and Comtrade scripts, and `networkx`.
+- The v2.1 engine, its tuning, validators and report script. Their last version is in commit `9deb0a6`.
+- Five planning documents for designs that were never used or were replaced.
 
 ## [2.1.0] - 2026-07-20
 ### Added

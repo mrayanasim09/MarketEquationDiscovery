@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from src.models.storage_v2_1 import DM_COLUMNS, METRIC_COLUMNS, PROVENANCE
+from src.models.storage_v2_1 import METRIC_COLUMNS, PROVENANCE
 
 
 def _smape(actual: np.ndarray, mean: np.ndarray) -> np.ndarray:
@@ -132,37 +132,3 @@ def _bh_monotone(pvalues: pd.Series) -> pd.Series:
     monotone = np.minimum.accumulate(raw[::-1])[::-1]
     adjusted.loc[valid.index] = np.minimum(monotone, 1.0)
     return adjusted
-
-
-def dm_tests(forecasts: pd.DataFrame, config: dict[str, Any]) -> pd.DataFrame:
-    """Run pairwise Diebold-Mariano tests for all graph models vs. comparators.
-
-    Each graph model × variant × seed × horizon is tested against every
-    pre-specified comparator. Seeded comparators (LSTM, TCN) are matched
-    by seed to ensure a valid one-to-one merge. Results include HLN-corrected
-    DM statistics, moving-block bootstrap CIs, and BH-adjusted p-values.
-    """
-    rows: list[dict[str, Any]] = []
-    comparators = set(config["statistical_testing"]["comparators"])
-    graph_models = set(config["graph_models"])
-    bootstrap = config["statistical_testing"]["bootstrap"]
-    groups = forecasts[forecasts.model.isin(graph_models)].groupby(PROVENANCE + ["model", "graph_variant", "seed", "horizon"], dropna=False)
-    for keys, graph in groups:
-        provenance = dict(zip(PROVENANCE + ["model", "graph_variant", "seed", "horizon"], keys, strict=True))
-        for comparator in sorted(comparators):
-            base = forecasts[(forecasts.run_id == provenance["run_id"]) & (forecasts.model == comparator) & (forecasts.horizon == provenance["horizon"])]
-            if base.empty:
-                raise RuntimeError(f"missing pre-specified comparator {comparator}")
-            if comparator in {"lstm", "tcn"}:
-                base = base[base.seed == str(provenance["seed"])]
-            joined = graph.merge(base, on=["country", "forecast_origin", "target_quarter", "horizon"], suffixes=("_graph", "_base"), validate="one_to_one")
-            graph_loss = _origin_mean(joined.rename(columns={"forecast_origin": "forecast_origin"}), np.abs(joined.actual_graph - joined.mean_graph))
-            base_loss = _origin_mean(joined.rename(columns={"forecast_origin": "forecast_origin"}), np.abs(joined.actual_base - joined.mean_base))
-            difference = (graph_loss - base_loss).dropna().to_numpy(float)
-            statistic, pvalue = _dm_hln(difference, int(provenance["horizon"]))
-            ci_low, ci_high = _moving_block_ci(difference, int(bootstrap["block_length"]), int(bootstrap["draws"]), np.random.default_rng(20260718))
-            rows.append({**provenance, "comparator": comparator, "loss": "absolute_error", "dm_stat": statistic, "p_value": pvalue, "p_value_bh": float("nan"), "loss_difference": float(np.mean(difference)), "ci_low": ci_low, "ci_high": ci_high, "origin_count": len(difference)})
-    result = pd.DataFrame(rows, columns=DM_COLUMNS)
-    if not result.empty:
-        result["p_value_bh"] = result.groupby(["model", "graph_variant", "horizon"])["p_value"].transform(_bh_monotone)
-    return result

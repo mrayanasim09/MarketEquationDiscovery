@@ -1,28 +1,25 @@
 # Reproducing the results
 
-The recorded run used Python 3.14 on an Apple Silicon laptop and took 19.6 hours.
-
 ```bash
 git clone https://github.com/mrayanasim09/MarketEquationDiscovery
 cd MarketEquationDiscovery
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/python -m src.models.validate_v2_1_contract
 ./reproduce.sh
 ```
 
-`reproduce.ps1` does the same on Windows.
+`reproduce.ps1` does the same on Windows. Both need Python 3.12 or newer, install the packages into `.venv`, and run the corrected benchmark (v2.2). It takes under an hour on an Apple Silicon laptop.
 
 ## What to expect
 
-- The result files are too large for the repo and are not included.
-- The engine stops if result files already exist in `experiments/results/v2_1/`.
-- The graph construction was corrected after the saved run, so a new run gives different GNN results from those in the paper.
+- Results go to `experiments/results/v2_2/`. They are too large for the repo and are not included.
+- The run stops if results already exist there, or if `src` or `data/processed` has uncommitted changes.
 - File hashes differ between runs even when the forecasts agree, because each file stores its run ID and timestamp.
+- `statsmodels` prints convergence warnings for some models. If a model cannot be fitted, the run uses the persistence forecast and marks the row in the `fallback` column.
 
-## Tables, figures and paper
+## The paper's v2.1 results
 
-With the result files in place:
+The paper reports the earlier v2.1 run, which took 19.6 hours with Python 3.14. Its engine contained errors and was removed; the last version is in commit `9deb0a6`. Even that version does not reproduce the saved GNN results, because the graph construction had already been corrected.
+
+With the saved v2.1 result files in place, these commands rebuild the figures, tables and paper:
 
 ```bash
 .venv/bin/python -m src.models.analyze_v2_1_results
@@ -32,5 +29,3 @@ With the result files in place:
 ```
 
 Edit only `paper/manuscript.md`. The build script overwrites the other copies.
-
-`statsmodels` prints convergence warnings for some models. If a classical model fails to fit, the engine uses the persistence forecast and does not record it. In the saved run this affected the dynamic factor model at five origins.
