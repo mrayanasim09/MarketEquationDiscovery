@@ -1,32 +1,27 @@
-# Data Description
+# Data
 
-## Overview
-This study utilizes a balanced panel dataset of 20 European countries, spanning from 2011Q2 to 2025Q3. The dataset merges bilateral trade flow statistics with macroeconomic indicators to construct dynamic spatio-temporal graphs.
+The panel covers 20 EU countries: AUT, BEL, BGR, CYP, CZE, DEU, DNK, EST, FIN, FRA, GRC, HRV, HUN, IRL, ITA, LTU, LUX, LVA, MLT and NLD.
 
-## Country Panel
-The 20 countries included (ISO-3 codes):
-AUT, BEL, BGR, CYP, CZE, DEU, DNK, EST, FIN, FRA, GRC, HRV, HUN, IRL, ITA, LTU, LUX, LVA, MLT, NLD.
+## Sources
 
-## Primary Data Sources
+| Source | Series |
+|---|---|
+| Eurostat HICP | Monthly index for all items (CP00) and for electricity, gas and other fuels (CP045) |
+| Eurostat Comext | Monthly bilateral goods exports in euros |
 
-### Eurostat Comext
-- **Content**: Quarterly bilateral trade flows (Imports and Exports).
-- **Usage**: Used to define the topological structure of the graph networks. Trade volumes are utilized as edge weights connecting sovereign nodes.
+Both are revised data, not the figures available at each forecast date.
 
-### IMF International Financial Statistics (IFS) & World Bank
-- **Content**: Consumer Price Indices (CPI), Energy Price Indices.
-- **Usage**: Derived as the primary node features and the target variable (inflation rate).
+## Processing
 
-## Feature Sets
-Two distinct feature sets are evaluated:
-1. `cpi_energy_sequence`: Historical lagged values of domestic CPI and energy indices.
-2. `cpi_energy_volatility_trade_exposure`: Includes the base sequence plus historical volatility metrics and aggregate trade exposure metrics (total imports/exports over GDP).
+1. Monthly values are aggregated to quarters: averages for prices, sums for trade.
+2. Inflation is the year-over-year percentage change of the quarterly index.
+3. Trade is stored as `A[exporter, importer]` in euros, one matrix per quarter.
+4. `forecast_samples.csv` stacks horizons 1, 2 and 4. A country and origin can appear three times, so do not count its rows as observations.
 
-## Processing Pipeline
-1. **Temporal Alignment**: All monthly series are aggregated to quarterly frequencies using end-of-period values for stock variables and averages for flow variables.
-2. **Differencing**: CPI is transformed into Year-over-Year (YoY) percentage changes to achieve stationarity.
-3. **Imputation**: Missing bilateral trade flows (rare within the EU panel) remain zero and are not imputed with linear splines.
-4. **Normalization**: Features are cross-sectionally standardized (Z-score) using only data available up to the current training window ($t-1$) to prevent data leakage.
+Inputs are standardised with means and standard deviations from the training rows only.
 
-## Cryptographic Hashes
-Raw data integrity is validated against pre-computed SHA-256 hashes defined in the configuration, ensuring consistency across reproduction attempts.
+## Model inputs
+
+- MLP, ridge and gradient boosting use five values: inflation, energy inflation, inflation volatility over four quarters, total exports and total imports.
+- LSTM, TCN, GCN and Temporal Graph use inflation and energy inflation.
+- The remaining models use inflation only.

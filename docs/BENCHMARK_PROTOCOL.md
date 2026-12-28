@@ -1,32 +1,28 @@
-# Benchmark Protocol
+# Benchmark protocol
 
-## Overview
-The evaluation framework employs a strict expanding window protocol to simulate realistic macroeconomic forecasting conditions, preventing forward-looking bias and data leakage. 
+The locked protocol is `research_protocol_v2_1.md`, and the settings are in `experiments/results/v2_1/configs/benchmark_engine_v2_1.json`. This page is a summary.
 
-## Temporal Splits
-The panel dataset of 20 European countries spans from 2011Q2 to 2025Q3. The temporal splits are defined as follows:
-- **Initial Training Window**: 2011Q2 - 2014Q4
-- **Validation Window**: 2015Q1 - 2016Q4 (used for hyperparameter tuning)
-- **Test Window**: 2017Q1 - 2025Q3 (used for final evaluation)
+## Periods
 
-## Expanding Window Mechanics
-For each step $t$ in the test window:
-1. Models are trained on data from $T_0$ to $t-1$.
-2. Forecasts are generated for horizons $h \in \{1, 2, 4\}$.
-3. The actual observed values at $t, t+1, t+3$ are recorded for evaluation.
-4. The window expands by one quarter, and the process repeats.
+| Period | Forecast origins |
+|---|---|
+| Training | 2011Q2 to 2014Q4 |
+| Validation | 2015Q1 to 2016Q4 |
+| Test | 2017Q1 to 2025Q3 |
 
-## Model Registry
-12 distinct models are evaluated:
-- **Deterministic Baselines**: Persistence, ARIMA, VAR, ETS, Dynamic Factor, Ridge Regression, Gradient Boosting.
-- **Graph-Free Neural Baselines**: Multi-Layer Perceptron (MLP), Long Short-Term Memory (LSTM), Temporal Convolutional Network (TCN).
-- **Graph Neural Networks**: Graph Convolutional Network (GCN), Temporal Graph Network.
+The test period has 35 origins at h = 1, 34 at h = 2 and 32 at h = 4.
 
-## Stochastic Evaluation Strategy
-To account for initialization variance in neural network architectures, all stochastic models (neural networks and gradient boosting) are trained and evaluated across 20 distinct random seeds (42 to 61). Aggregated performance metrics and significance tests are computed using the ensemble distribution of these runs.
+## At each origin t
 
-## Leakage Prevention
-The benchmark engine strictly enforces temporal boundaries. The data loader for step $t$ only exposes features up to $t-1$. Cross-sectional scaling is computed dynamically at each step using only the available training history.
+1. Model inputs stop at quarter t-1.
+2. Each model is refitted and forecasts inflation in quarter t+h, for h = 1, 2 and 4.
+3. The learned models train on targets up to quarter t. The classical models see inflation only up to t-1, so the learned models have one more quarter of information. This is a known flaw.
 
-## Transactional Execution
-To manage the computational burden of 38,380 model fits, the benchmark engine uses a transactional storage layer. Intermediate forecasts and metrics are continuously flushed to disk in Parquet format. If execution is interrupted, it can be resumed without recomputing completed windows.
+## Models
+
+- **Classical:** persistence, ARIMA, VAR, BVAR (a ridge-shrinkage VAR), ETS and a dynamic factor model.
+- **Regression:** ridge and gradient boosting.
+- **Neural, no graph:** MLP, LSTM and TCN.
+- **Graph:** GCN and Temporal Graph, each on eight graphs.
+
+The five neural models run with 20 seeds (42 to 61). The other eight run once. The total is 39,188 combinations of model, graph, seed, horizon and origin.

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Reproduction script for "Graph Neural Networks for Macroeconomic Forecasting"
+# Runs the v2.1 benchmark and rebuilds its tables and figures.
 # Author: Rayyan Asim (mrayanasim09@gmail.com)
 #
 # This script sequentially executes the full V2.1 benchmark pipeline.
-# Expected runtime: ~12 hours on Apple Silicon, longer on other hardware.
+# Expected runtime: about 20 hours on an Apple Silicon laptop.
 
 set -euo pipefail
 
@@ -42,7 +42,7 @@ fi
 
 echo ""
 echo "Starting benchmark pipeline..."
-echo "Commit: a7fef297346868ddf2ae178e45d47ab27cc55317"
+echo "Commit: $(git rev-parse HEAD)"
 echo ""
 
 # Ensure results directory exists
@@ -76,40 +76,5 @@ echo ""
 echo "==========================================================="
 echo " Pipeline Execution Complete"
 echo "==========================================================="
-echo ""
-echo "Verifying output hashes..."
-
-# Verification function
-verify_hash() {
-    local file=$1
-    local expected=$2
-    if [ ! -f "$file" ]; then
-        echo "FAIL: $file not found."
-        return 1
-    fi
-    
-    local actual
-    if command -v shasum &> /dev/null; then
-        actual=$(shasum -a 256 "$file" | awk '{print $1}')
-    elif command -v sha256sum &> /dev/null; then
-        actual=$(sha256sum "$file" | awk '{print $1}')
-    else
-        echo "SKIP: shasum/sha256sum not found."
-        return 0
-    fi
-    
-    if [ "$actual" == "$expected" ]; then
-        echo "PASS: $file matches expected hash."
-    else
-        echo "FAIL: Hash mismatch for $file"
-        echo "  Expected: $expected"
-        echo "  Actual:   $actual"
-    fi
-}
-
-verify_hash "experiments/results/v2_1/forecasts.parquet" "f988dfb1249fd77739ffdecae6323073c8cbd363c48412d4e3248454f98b3798"
-verify_hash "experiments/results/v2_1/metrics.parquet" "231b349f6ab2d5bba4cc42cf047c2cedd88300f5836302b5e79e4ff9071abcaa"
-verify_hash "experiments/results/v2_1/dm_tests.parquet" "a57490a079580c48458143961f9e8dde6f7cf72e77818a71246d73496c397048"
-
 echo ""
 echo "Reproduction finished successfully."

@@ -1,9 +1,7 @@
 """Additional non-graph baselines for the reconstructed engine.
 
-BayesianShrinkageVAR: defined for reference. The current benchmark uses
-statsmodels VAR(1) as the named 'var' baseline; this class is kept here
-for future extension to Bayesian shrinkage priors (Minnesota-type), which
-is a direction recommended for future work in the paper.
+BayesianShrinkageVAR: the benchmark's 'bvar' model. It is a ridge-penalised
+VAR with no intercept; it does not implement a Minnesota prior.
 
 gradient_boosting_regressor: thin factory for HistGradientBoostingRegressor,
 used in the benchmark as the 'gradient_boosting' model family.
@@ -14,12 +12,7 @@ import numpy as np
 
 
 class BayesianShrinkageVAR:
-    """Conjugate ridge/shrinkage VAR approximation.
-
-    Not used in the v2.1 benchmark — retained for future extension. The
-    current 'var' baseline is statsmodels VAR(1) without Bayesian priors.
-    A Minnesota-prior BVAR is a recommended addition to future work.
-    """
+    """VAR shrunk towards zero by one ridge penalty, without an intercept."""
     def __init__(self, lags: int = 1, prior_precision: float = 1.0):
         self.lags = lags
         self.prior_precision = prior_precision

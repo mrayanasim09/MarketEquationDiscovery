@@ -21,11 +21,10 @@ def yoy_from_complete(panel: pd.DataFrame, index_column: str, complete_column: s
         positions = group.index
         periods = pd.PeriodIndex(group.loc[positions, "quarter"], freq="Q")
         prior = group[index_column].shift(4)
-        prior_periods = periods - 4
         valid = (
             group[complete_column].astype(bool)
             & group[complete_column].shift(4).fillna(False).astype(bool)
-            & pd.Series(periods.to_numpy() == prior_periods.to_numpy() + 4, index=positions)
+            & (group["quarter"].shift(4) == pd.Series((periods - 4).astype(str), index=positions))
         )
         out.loc[positions] = (group[index_column] / prior - 1.0).where(valid) * 100.0
     return out

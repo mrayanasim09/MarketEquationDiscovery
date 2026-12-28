@@ -42,48 +42,7 @@ Use **OECD SDMX** for harmonised monthly headline and energy CPI where coverage 
 
 The scripts are raw-only: they save response bytes under `data/raw/v2/` and write a provenance sidecar under `data/raw/v2/metadata/acquisition_records/`. They do **not** parse SDMX/JSON, create canonical observations, or modify legacy files.
 
-### UN Comtrade
-
-Set a credential if the chosen endpoint requires it:
-
-```bash
-export COMTRADE_API_KEY='your-key'
-```
-
-Use a release date from an official Comtrade availability/release record, not the date you run the command:
-
-```bash
-.venv/bin/python -m src.acquisition.comtrade \
-  --period 2024-01 \
-  --reporter-code 842 \
-  --partner-code 124 \
-  --source-release-date YYYY-MM-DD \
-  --source-identifier un_comtrade_monthly_us_can_2024_01_release_YYYY_MM_DD \
-  --license-note 'UN Comtrade terms: https://comtradeplus.un.org/LicenseAgreement' \
-  --release-lag-description 'Record the official availability/release information for this extract.'
-```
-
-The default is the official preview endpoint. Replace `--api-url` only with an official licensed endpoint when the account tier requires it. Do not use the preview response as a production global-panel substitute.
-
-### IMF IMTS
-
-If the selected IMF endpoint requires bearer authentication:
-
-```bash
-export IMF_API_TOKEN='your-token'
-```
-
-Obtain the exact IMTS SDMX/download URL and release date from the IMF portal/API metadata, then run:
-
-```bash
-.venv/bin/python -m src.acquisition.imf \
-  --url 'https://official-imf-query-url-from-the-portal' \
-  --source-release-date YYYY-MM-DD \
-  --source-identifier imf_imts_release_YYYY_MM_DD_slice_001 \
-  --coverage-description 'Document reporter, partner, flow, and period selection.' \
-  --release-lag-description 'Document the IMF release/vintage and publication timing.' \
-  --license-note 'IMF terms: https://www.imf.org/en/About/Copyright-and-Usage'
-```
+The UN Comtrade and IMF IMTS scripts were removed in December 2026 because the benchmark uses only Eurostat data. They remain in git history (commit 9cea78e).
 
 ### Official macro source
 

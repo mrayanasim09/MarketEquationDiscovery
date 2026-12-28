@@ -1,17 +1,17 @@
 <#
 .SYNOPSIS
-Reproduction script for "Graph Neural Networks for Macroeconomic Forecasting"
+Runs the v2.1 benchmark and rebuilds its tables and figures
 
 .DESCRIPTION
 This script sequentially executes the full V2.1 benchmark pipeline on Windows.
-Expected runtime: ~12 hours on Apple Silicon, longer on other hardware.
+Expected runtime: about 20 hours on an Apple Silicon laptop.
 Author: Rayyan Asim (mrayanasim09@gmail.com)
 #>
 
 $ErrorActionPreference = "Stop"
 
 Write-Host "==========================================================="
-Write-Host " Reprodution Pipeline: GNNs for Macroeconomic Forecasting"
+Write-Host " Reproduction Pipeline: GNNs for Macroeconomic Forecasting"
 Write-Host "==========================================================="
 Write-Host ""
 
@@ -51,7 +51,7 @@ if (Test-Path "requirements.txt") {
 }
 
 Write-Host "`nStarting benchmark pipeline..."
-Write-Host "Commit: a7fef297346868ddf2ae178e45d47ab27cc55317`n"
+Write-Host "Commit: $(git rev-parse HEAD)`n"
 
 # Ensure results directory exists
 $ResultsDir = "experiments\results\v2_1"
@@ -86,31 +86,4 @@ Write-Host ">>> [6/6] Generating summary report..." -ForegroundColor Cyan
 Write-Host "`n==========================================================="
 Write-Host " Pipeline Execution Complete"
 Write-Host "===========================================================`n"
-Write-Host "Verifying output hashes..."
-
-function Verify-Hash {
-    param (
-        [string]$FilePath,
-        [string]$ExpectedHash
-    )
-    
-    if (-Not (Test-Path $FilePath)) {
-        Write-Host "FAIL: $FilePath not found." -ForegroundColor Red
-        return
-    }
-    
-    $ActualHash = (Get-FileHash -Algorithm SHA256 -Path $FilePath).Hash.ToLower()
-    if ($ActualHash -eq $ExpectedHash.ToLower()) {
-        Write-Host "PASS: $FilePath matches expected hash." -ForegroundColor Green
-    } else {
-        Write-Host "FAIL: Hash mismatch for $FilePath" -ForegroundColor Red
-        Write-Host "  Expected: $ExpectedHash"
-        Write-Host "  Actual:   $ActualHash"
-    }
-}
-
-Verify-Hash "experiments\results\v2_1\forecasts.parquet" "f988dfb1249fd77739ffdecae6323073c8cbd363c48412d4e3248454f98b3798"
-Verify-Hash "experiments\results\v2_1\metrics.parquet" "231b349f6ab2d5bba4cc42cf047c2cedd88300f5836302b5e79e4ff9071abcaa"
-Verify-Hash "experiments\results\v2_1\dm_tests.parquet" "a57490a079580c48458143961f9e8dde6f7cf72e77818a71246d73496c397048"
-
 Write-Host "`nReproduction finished successfully." -ForegroundColor Green

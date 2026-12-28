@@ -6,7 +6,11 @@ This document outlines the high-level milestones and future directions for the "
 
 - **v1.0.0**: Initial baseline study establishing feasibility. Data ingestion for 23 countries utilizing CEPII BACI.
 - **v2.0.0**: Development of the robust Benchmark Engine, enabling systematic evaluation and reproducible artifact storage.
-- **v2.1.0 (Current Release)**: Final journal submission benchmark. Includes full prospective evaluation with expanding windows, probabilistic forecasting, multi-graph variant analysis, and rigorous statistical testing (Moving-block bootstrap Diebold-Mariano).
+- **v2.1.0**: Benchmark with expanding windows, prediction intervals, eight graphs and Diebold-Mariano tests. Its results contain an error in the trade graphs.
+
+## In progress
+
+- **v2.2**: Corrected benchmark ([protocol](docs/research_protocol_v2_2.md)). The code is ready and the full run is pending.
 
 ## Future Work
 

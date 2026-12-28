@@ -90,6 +90,6 @@ def build(raw_trade: np.ndarray, variant: str, rng: np.random.Generator, top_k: 
         out = np.eye(a.shape[0], dtype=float)
     else:
         raise ValueError(f"unknown graph variant: {variant}")
-    # Add self-loops to prevent GNN from discarding own-node lagged features
-    out = out + np.eye(a.shape[0], dtype=float)
-    return row_normalize(out)
+    # Normalise before adding the self-loop: next to raw euros a weight of 1 vanishes.
+    # Own history and trade partners then get half the weight each.
+    return row_normalize(row_normalize(out) + np.eye(a.shape[0], dtype=float))

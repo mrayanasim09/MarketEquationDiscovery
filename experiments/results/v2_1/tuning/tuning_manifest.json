@@ -6,7 +6,7 @@
     },
     "bvar": {
       "distribution": "normal",
-      "residual_scale": 1.05
+      "residual_scale": 1.0857343442496332
     },
     "dynamic_factor": {
       "distribution": "normal",
@@ -494,18 +494,19 @@
       ],
       "interval_calibration_method": {
         "distribution": "normal",
-        "residual_scale": 1.05
+        "residual_scale": 1.0857343442496332
       },
       "model": "bvar",
+      "note": "Replaces a record (mae 1.9, rmse 2.4, residual_scale 1.05) that no run produced. BVAR intervals in the saved forecasts.parquet still use residual_scale 1.05.",
       "selected_parameters": {
         "lags": 1,
         "prior_precision": 1.0
       },
       "selection_metric": "validation_origin_mean_mae_then_rmse",
-      "timestamp": "2026-07-27T18:13:00.000000+00:00",
+      "timestamp": "2026-12-28T18:21:26.580816+00:00",
       "validation_metrics": {
-        "mae": 1.9,
-        "rmse": 2.4
+        "mae": 0.9103751500412219,
+        "rmse": 1.0851758139348362
       },
       "validation_period": [
         "2015Q1",
@@ -139802,6 +139803,342 @@
       "origin": "2016Q4",
       "rmse": 1.889281605816405,
       "seed": "61"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 1,
+      "mae": 0.5376616454959549,
+      "model": "bvar",
+      "origin": "2015Q1",
+      "rmse": 0.6664909807116932,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 1,
+      "mae": 0.734499329362224,
+      "model": "bvar",
+      "origin": "2015Q2",
+      "rmse": 0.8854013769220451,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 1,
+      "mae": 0.5782048568822323,
+      "model": "bvar",
+      "origin": "2015Q3",
+      "rmse": 0.7046125199146553,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 1,
+      "mae": 0.41924478748477145,
+      "model": "bvar",
+      "origin": "2015Q4",
+      "rmse": 0.5255749228144992,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 1,
+      "mae": 0.7070706998165387,
+      "model": "bvar",
+      "origin": "2016Q1",
+      "rmse": 0.9691669043080636,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 1,
+      "mae": 0.4151485471350657,
+      "model": "bvar",
+      "origin": "2016Q2",
+      "rmse": 0.5450313494055656,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 1,
+      "mae": 1.2176774986470842,
+      "model": "bvar",
+      "origin": "2016Q3",
+      "rmse": 1.3700540559683507,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 1,
+      "mae": 0.9326233846864852,
+      "model": "bvar",
+      "origin": "2016Q4",
+      "rmse": 1.061760350031161,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 2,
+      "mae": 0.551651862638544,
+      "model": "bvar",
+      "origin": "2015Q1",
+      "rmse": 0.6846822897241228,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 2,
+      "mae": 0.8040974976138751,
+      "model": "bvar",
+      "origin": "2015Q2",
+      "rmse": 0.9898961832359426,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 2,
+      "mae": 0.5972403836157258,
+      "model": "bvar",
+      "origin": "2015Q3",
+      "rmse": 0.7806923768802885,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 2,
+      "mae": 0.599894671046732,
+      "model": "bvar",
+      "origin": "2015Q4",
+      "rmse": 0.7775275412927348,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 2,
+      "mae": 0.5518514003803368,
+      "model": "bvar",
+      "origin": "2016Q1",
+      "rmse": 0.7186308994259277,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 2,
+      "mae": 0.8549769909495618,
+      "model": "bvar",
+      "origin": "2016Q2",
+      "rmse": 1.0158793578499556,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 2,
+      "mae": 2.3958614597028687,
+      "model": "bvar",
+      "origin": "2016Q3",
+      "rmse": 2.5929233487733456,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 2,
+      "mae": 0.6928615326776933,
+      "model": "bvar",
+      "origin": "2016Q4",
+      "rmse": 0.833821455830416,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 4,
+      "mae": 0.6622468380302176,
+      "model": "bvar",
+      "origin": "2015Q1",
+      "rmse": 0.8253597757305589,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 4,
+      "mae": 0.837412226191927,
+      "model": "bvar",
+      "origin": "2015Q2",
+      "rmse": 1.000308148501439,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 4,
+      "mae": 0.5090281346368025,
+      "model": "bvar",
+      "origin": "2015Q3",
+      "rmse": 0.7040329753543805,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 4,
+      "mae": 0.9284805588143301,
+      "model": "bvar",
+      "origin": "2015Q4",
+      "rmse": 1.1212684786702907,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 4,
+      "mae": 1.4916848437154502,
+      "model": "bvar",
+      "origin": "2016Q1",
+      "rmse": 1.7119166312425869,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 4,
+      "mae": 1.7964394409130375,
+      "model": "bvar",
+      "origin": "2016Q2",
+      "rmse": 2.0097747654833467,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 4,
+      "mae": 2.3903144566894117,
+      "model": "bvar",
+      "origin": "2016Q3",
+      "rmse": 2.6822647184768282,
+      "seed": "deterministic"
+    },
+    {
+      "candidate_id": "bvar:0",
+      "candidate_parameters": {
+        "lags": 1,
+        "prior_precision": 1.0
+      },
+      "graph_variant": "none",
+      "horizon": 4,
+      "mae": 0.642830553862459,
+      "model": "bvar",
+      "origin": "2016Q4",
+      "rmse": 0.8671481278878733,
+      "seed": "deterministic"
     }
   ],
   "validation_period": [

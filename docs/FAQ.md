@@ -1,23 +1,16 @@
-# Frequently Asked Questions
+# Frequently asked questions
 
-## Methodology
+**Why 20 seeds?**
+A neural network's error depends on its random starting weights. At h = 1 the GCN's error varies widely between seeds.
 
-**Q: Why use the Harvey-Leybourne-Newbold modification for the DM test?**
-A: Standard DM tests over-reject the null hypothesis in small samples (our test set is ~35 quarters). The HLN adjustment corrects for this, providing more conservative and reliable estimates of statistical significance, especially for multi-step horizons.
+**Why does the identity graph beat the trade graphs?**
+Mostly because of a coding error. Six trade graphs dropped almost all of each country's own inflation history. The one trade graph that kept it performs almost the same as the identity graph. A corrected run is needed.
 
-**Q: Why evaluate 20 different random seeds?**
-A: Deep learning models exhibit significant initialization variance. A GNN might randomly converge to a highly performant state on a single seed, giving a false impression of superiority. Averaging across 20 seeds ensures that reported performance stems from architectural advantages, not "lucky" initializations.
+**I see convergence warnings. Is something broken?**
+No. Some models are fitted on few quarters. If a classical model fails, the engine uses the persistence forecast instead.
 
-**Q: Why did the `identity_no_trade` graph outperform the trade-based graphs?**
-A: Our findings suggest that for this specific EU panel, the temporal sequence of domestic inflation and energy prices contains sufficient information to forecast future domestic inflation. Forcing the model to process external signals via trade topologies introduced noise rather than predictive signal, degrading performance.
+**How long does a full run take?**
+The recorded run took 19.6 hours. There is no smaller test setting.
 
-## Reproduction and Execution
-
-**Q: I am getting `LinAlgError` or Convergence Warnings. Is the pipeline broken?**
-A: No. In the early stages of the expanding window (e.g., 2017), the training set is very small. Complex baselines like VAR may struggle to invert matrices. The pipeline logs these warnings and falls back to robust pseudo-inverses or simpler persistence forecasts automatically.
-
-**Q: How long does the full benchmark take to run?**
-A: On a modern workstation (e.g., 16 cores, 32GB RAM), the full suite (38,380 fits) takes approximately 12 to 18 hours. You can reduce `n_seeds` in `config/benchmark.yaml` to 1 or 2 for a rapid smoke test.
-
-**Q: Can I add my own country data?**
-A: Yes, but you must supply both the domestic macroeconomic indicators and the $N \times N$ bilateral trade matrices, formatted identically to the Eurostat schemas defined in `DATA_DESCRIPTION.md`. Update `config/data_hashes.json` to bypass strict integrity checks.
+**Can I add a country?**
+The country list, data and trade matrices would all have to be rebuilt, and the ingestion scripts cannot run at present (see `ARCHITECTURE.md`).

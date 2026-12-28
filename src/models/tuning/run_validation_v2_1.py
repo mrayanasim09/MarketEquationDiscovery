@@ -14,12 +14,12 @@ import numpy as np
 import pandas as pd
 
 from src.models.baselines import gradient_boosting_regressor
-from src.models.provenance import build_execution_provenance, git_commit
-from src.models.run_benchmark_engine_v2 import (
+from src.models.features import (
     sequence_eligible_rows,
     standardize,
     tabular_features,
 )
+from src.models.provenance import build_execution_provenance, git_commit
 from src.models.run_benchmark_engine_v2_1 import (
     _classical_predictions,
     _load_inputs,
@@ -112,7 +112,7 @@ def main() -> int:
             train = eligible_training(samples, horizon, origin).sort_values(["origin_quarter", "country"])
             if train.split.eq("test").any():
                 raise TestAccessError("final-test label requested during tuning")
-            for model in ("persistence", "arima", "var", "ets", "dynamic_factor"):
+            for model in ("persistence", "arima", "var", "bvar", "ets", "dynamic_factor"):
                 for candidate_index, parameters in enumerate(candidates[model]):
                     prediction = _classical_predictions(model, validation, panel, countries, horizon)
                     _record(scores, residuals, model, "none", "deterministic", horizon, origin, validation, prediction, f"{model}:{candidate_index}", parameters)

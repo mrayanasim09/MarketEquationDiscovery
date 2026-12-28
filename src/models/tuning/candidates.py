@@ -17,6 +17,7 @@ def candidate_registry(config: dict[str, Any]) -> dict[str, list[dict[str, Any]]
         "persistence": [{"method": "last_available_cpi_yoy"}],
         "arima": [{"order": [1, 0, 0]}],
         "var": [{"lags": 1}],
+        "bvar": [{"lags": 1, "prior_precision": 1.0}],
         "ets": [{"trend": None, "seasonal": None, "damped_trend": False}],
         "dynamic_factor": [{"k_factors": 1, "factor_order": 1, "error_order": 0}],
         "ridge": [{"penalty": 1.0}],

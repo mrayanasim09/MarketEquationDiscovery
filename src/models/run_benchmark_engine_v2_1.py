@@ -28,19 +28,7 @@ from statsmodels.tsa.statespace.dynamic_factor import DynamicFactor
 
 from src.models.baselines import gradient_boosting_regressor
 from src.models.evaluate_benchmark_engine_v2_1 import dm_tests, score_forecasts
-from src.models.graphs.factory import GRAPH_VARIANTS
-from src.models.graphs.factory import build as build_graph
-from src.models.neural import (
-    GraphConvolutionForecaster,
-    SequenceLSTM,
-    TemporalConvNet,
-    TemporalGraphForecaster,
-)
-from src.models.provenance import build_execution_provenance, sha256_file
-from src.models.run_benchmark_engine_v2 import (
-    MLP,
-    fit_graph_neural,
-    fit_neural,
+from src.models.features import (
     graph_panels,
     history_matrix,
     quarter,
@@ -49,6 +37,16 @@ from src.models.run_benchmark_engine_v2 import (
     standardize,
     tabular_features,
 )
+from src.models.graphs.factory import GRAPH_VARIANTS
+from src.models.graphs.factory import build as build_graph
+from src.models.neural import (
+    MLP,
+    GraphConvolutionForecaster,
+    SequenceLSTM,
+    TemporalConvNet,
+    TemporalGraphForecaster,
+)
+from src.models.provenance import build_execution_provenance, sha256_file
 from src.models.storage_v2_1 import (
     DM_COLUMNS,
     FORECAST_COLUMNS,
@@ -57,7 +55,13 @@ from src.models.storage_v2_1 import (
     append_failure_record,
     write_parquet_exact,
 )
-from src.models.training import eligible_training, quarterly_step_count, seed_everything
+from src.models.training import (
+    eligible_training,
+    fit_graph_neural,
+    fit_neural,
+    quarterly_step_count,
+    seed_everything,
+)
 from src.models.tuning.manifest import TUNING_MANIFEST, require_tuning_manifest
 from src.models.validate_v2_1_contract import (
     REQUIRED_MODELS,
