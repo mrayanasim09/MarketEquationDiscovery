@@ -16,7 +16,6 @@ Both are revised data, not the figures available at each forecast date.
 1. Monthly values are aggregated to quarters: averages for prices, sums for trade.
 2. Inflation is the year-over-year percentage change of the quarterly index.
 3. Trade is stored as `A[exporter, importer]` in euros, one matrix per quarter.
-4. `forecast_samples.csv` stacks horizons 1, 2 and 4. A country and origin can appear three times, so do not count its rows as observations.
 
 Inputs are standardised with means and standard deviations from the training rows only.
 

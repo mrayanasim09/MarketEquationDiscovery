@@ -41,6 +41,7 @@ def main() -> int:
     raw = raw[raw["exporter"].isin(country_set) & raw["importer"].isin(country_set) & raw["exporter"].ne(raw["importer"])].copy()
     raw["period"] = pd.PeriodIndex(raw["observation_period"], freq="M")
     raw["quarter"] = pd.PeriodIndex(raw["period"].array, freq="M").asfreq("Q-DEC")
+    raw = raw[raw.groupby("quarter")["period"].transform("nunique").eq(3)]  # an unfinished quarter has no graph
     grouped = raw.groupby(["exporter", "importer", "quarter"], as_index=False).agg(
         trade_value_eur=("trade_value", "sum"),
         months_observed=("trade_value", "count"),

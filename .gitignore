@@ -74,11 +74,8 @@ temp/
 /*.pdf
 /manuscript.docx
 
-# Data (raw and processed data are large; only gitkeep markers are committed)
-data/raw/*
-!data/raw/.gitkeep
-data/processed/*
-!data/processed/.gitkeep
+# Retest downloads; src/retest/download.py fetches them again. All other data is committed.
+data/raw/retest/
 
 # Legacy v1 results directory
 results/

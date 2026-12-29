@@ -1,5 +1,5 @@
 ---
-title: "Temporal Architecture or Trade Topology? A Pseudo-Out-of-Sample Ablation of Spatio-Temporal Graph Neural Networks for EU Inflation Forecasting"
+title: "Do Trade Networks Help Graph Neural Networks Forecast Inflation? Evidence from 20 European Union Countries"
 author:
   - name: Rayyan Asim
     affiliation: Independent Researcher
@@ -50,7 +50,7 @@ Simple forecasts of inflation are hard to beat. Atkeson and Ohanian (2001) find 
 
 Vector autoregressions use several series at once but have many parameters in large panels. Bayesian shrinkage reduces that problem (Bańbura et al., 2010; Giannone et al., 2015). Medeiros et al. (2021) find that machine learning methods, random forests in particular, improve US inflation forecasts when many predictors are available. Goulet Coulombe et al. (2022) attribute much of the gain from machine learning in macroeconomic forecasting to nonlinearity.
 
-Evidence on neural networks is mixed. Makridakis et al. (2018) find that statistical methods outperform machine learning methods on a large set of monthly series. Hewamalage et al. (2021) conclude that recurrent networks are competitive in many situations but do not win everywhere.
+Evidence on neural networks is mixed. Makridakis et al. (2018) find that statistical methods outperform machine learning methods on a large set of monthly series. Hewamalage et al. (2021) conclude that recurrent networks are competitive in many situations but do not win everywhere. Two recent studies forecast inflation for panels of countries. Medeiros et al. (2026) find that random forests and neural networks are very competitive in a large panel, and that global and regional inflation factors improve the forecasts. Angelopoulos et al. (2026) use quarterly data for 20 euro-area countries, close to our panel, and report that a pooled neural network beats their benchmarks in almost all countries and horizons.
 
 ## 2.2 Cross-country inflation and trade
 
@@ -58,11 +58,13 @@ Ciccarelli and Mojon (2010) find that a common factor accounts for nearly 70% of
 
 The global VAR of Pesaran et al. (2004) links each country to a weighted average of foreign variables, usually with trade weights. It is the closest linear counterpart to a GNN on a trade graph. We do not estimate one. Our cross-country linear models are a VAR, a ridge-shrinkage VAR and a dynamic factor model, and none of them uses trade weights. Panel VARs are a further alternative (Canova and Ciccarelli, 2013).
 
-Two forecasting studies compare trade weights with other weights. Martin and Crespo Cuaresma (2017) find that global VARs with trade weights forecast worse than versions with financial or distance weights. Kabukçuoğlu and Martínez-García (2018) find that foreign inflation improves inflation forecasts for 14 advanced economies, and that no weighting scheme does consistently better than equal weights. Nason and Palasciano (2026) forecast UK consumer prices with network autoregressions built on randomly generated networks and report gains over standard benchmarks. A useful forecast from a network model is therefore not evidence for the particular network used.
+Two forecasting studies compare trade weights with other weights. Martin and Crespo Cuaresma (2017) find that global VARs with trade weights forecast worse than versions with financial or distance weights. Kabukçuoğlu and Martínez-García (2018) find that foreign inflation improves inflation forecasts for 14 advanced economies, and that no weighting scheme does consistently better than equal weights. Nason and Palasciano (2026) forecast UK consumer prices with network autoregressions built on randomly generated networks and report gains over standard benchmarks. A useful forecast from a network model is therefore not evidence for the particular network used. Nason and Wei (2022) use the same class of model with networks built from export data to forecast purchasing managers' indices. Their models have a much lower squared error than a vector autoregression, but the best of them is only slightly better than separate autoregressions for each country.
 
 ## 2.3 Graph neural networks
 
 A graph convolutional network averages the features of a node's neighbours, with weights from an adjacency matrix, and passes the result through a learned layer (Kipf and Welling, 2017). Spatio-temporal versions add a recurrent or convolutional model of time (Li et al., 2018; Wu et al., 2021). Kawamoto et al. (2018) analyse an untrained GNN and ask how much of its performance on graph partitioning comes from the architecture and how much from training. We ask a related question about forecasting: how much comes from the architecture and how much from the edges.
+
+Removing the edges is an established check in other fields. Kirschstein and Sun (2024) forecast river discharge and find that a GNN does not benefit from the river network. Campagne et al. (2026) compare electricity-load GNNs with the same networks without edges and with rewired edges, and find that the edges do not account for most of the gain over node-specific models in any of three datasets. We apply the same check to trade links and inflation.
 
 ## 2.4 Why trade links might help
 
@@ -72,7 +74,7 @@ If country $i$ imports from country $j$, higher prices in $j$ raise costs in $i$
 
 ## 3.1 Countries and variables
 
-The panel covers Austria (AUT), Belgium (BEL), Bulgaria (BGR), Croatia (HRV), Cyprus (CYP), Czechia (CZE), Denmark (DNK), Estonia (EST), Finland (FIN), France (FRA), Germany (DEU), Greece (GRC), Hungary (HUN), Ireland (IRL), Italy (ITA), Latvia (LVA), Lithuania (LTU), Luxembourg (LUX), Malta (MLT) and the Netherlands (NLD).
+The panel covers Austria (AUT), Belgium (BEL), Bulgaria (BGR), Croatia (HRV), Cyprus (CYP), Czechia (CZE), Denmark (DNK), Estonia (EST), Finland (FIN), France (FRA), Germany (DEU), Greece (GRC), Hungary (HUN), Ireland (IRL), Italy (ITA), Latvia (LVA), Lithuania (LTU), Luxembourg (LUX), Malta (MLT) and the Netherlands (NLD). These are the first 20 EU members in alphabetical order. The trade data collected for this study stop there, so the selection has no economic basis. Poland, Portugal, Romania, Slovakia, Slovenia, Spain and Sweden are missing, both as countries to forecast and as trading partners. Trade with countries outside the EU is missing too. The import shares below are therefore shares of imports from the other 19 countries, not of all imports.
 
 The target is the year-over-year percentage change in the quarterly average of the harmonised index of consumer prices (HICP), from Eurostat. The models use the following inputs:
 
@@ -127,6 +129,8 @@ Monthly bilateral exports from Eurostat Comext are summed to quarters. For each 
 | `identity_no_trade` | None; each country uses only its own inputs |
 
 The first five are trade graphs, and `import_share` is the channel described in Section 2.4. The other three are controls. `identity_no_trade` removes all information about other countries. `uniform` keeps that information but ignores trade, so it shows whether a gain comes from the trade weights or from the average of the other countries. `degree_preserving_random` keeps the distribution of trade values and breaks their link to country pairs.
+
+Nearly every pair of countries trades: 99.5% of the possible links are above zero. The graphs therefore differ in the weights on the links and hardly at all in which links exist, except for `top_k_incoming`. The weights also matter less than one might expect. Averaged over a country's partners, inflation weighted by import shares and inflation with equal weights have a correlation of 0.98. The remaining 0.5% of links (121 of 24,320 pairs and quarters, mostly between small countries) have no complete trade figure, and we treat them as zero.
 
 ## 3.4 Files
 
@@ -190,7 +194,9 @@ Intervals are normal and centred on the point forecast. Each combination of mode
 
 ## 4.5 Statistical tests
 
-The loss is the absolute error, averaged over countries and seeds at each origin. Each comparison is therefore one test on 32 to 35 loss differences. We use the test of Diebold and Mariano (1995) with the small-sample correction of Harvey et al. (1997). The variance uses Bartlett weights with $h$ lags, because the target is $h+1$ quarters after the last observed inflation rate. Confidence intervals are at the 95% level and come from a moving-block bootstrap with 2,000 draws and blocks of four quarters.
+The loss is the absolute error, averaged over countries and seeds at each origin. Each comparison is therefore one test on 32 to 35 loss differences. We use the test of Diebold and Mariano (1995) with the small-sample correction of Harvey et al. (1997). The variance uses Bartlett weights with $h$ lags, because the target is $h+1$ quarters after the last observed inflation rate. Each autocovariance at lag $k$ is divided by $n-k$. Dividing by $n$, the more common form, changes no p-value by more than 0.023 and leaves the same tests significant. Confidence intervals are at the 95% level and use the standard error of the same test with a $t$ distribution. The result files also hold percentile intervals from a moving-block bootstrap. We do not report them, because the loss differences are strongly skewed and those intervals are too narrow on the side that favours trade links.
+
+The network without links is nested in the network with links. In a finite sample the larger model pays for estimating weights that may be zero, so its forecasts can be worse even if the links carry information (Clark and West, 2007). Our tests compare forecast accuracy as it was achieved. They do not test whether the true weights on other countries are zero.
 
 There are two families of tests:
 
@@ -283,11 +289,11 @@ The graph without links between countries has the lowest MAE in every column of 
 
 *Notes: Percentage points; positive values mean a higher error than without links. Adjusted p-values in brackets.*
 
-For the GCN, the MAE is 0.45 to 0.66 points higher with the five trade graphs, or 12% to 23%. The confidence intervals are wide: for `import_share` at $h = 1$ the interval runs from $-0.05$ to 1.38. For the Temporal Graph model it is 0.02 to 0.10 points higher, or 1% to 4%.
+For the GCN, the MAE is 0.45 to 0.66 points higher with the five trade graphs, or 12% to 23%. The confidence intervals are wide: for `import_share` at $h = 1$ the interval runs from $-0.26$ to 1.18. For the Temporal Graph model it is 0.02 to 0.10 points higher, or 1% to 4%.
 
-The intervals also limit how large a gain could be. Across the five trade graphs, both networks and all horizons, the lower ends lie between $-0.08$ and 0.01. An improvement of more than 0.08 points in MAE is outside every interval (Figure 2). This bound is approximate, because the intervals rest on 32 to 35 origins and are not adjusted for the number of comparisons.
+The two networks differ in how much these tests can show. For `import_share`, the smallest difference that a 5% test would detect with 80% probability, before any adjustment for multiple tests, is 1.02, 1.72 and 1.32 points for the GCN at $h = 1, 2, 4$. That is 36% to 60% of its MAE, so the GCN tests say little about gains of a realistic size. For the Temporal Graph model it is 0.06, 0.08 and 0.20 points, or 3% to 7%. Across the five trade graphs, the intervals for this model rule out gains of more than 0.02, 0.03 and 0.10 points (Figure 2). For the GCN they include gains of up to 0.56 points.
 
-![Difference in MAE between each graph and `identity_no_trade`, with 95% bootstrap intervals. The two rows use different scales.](paper/figures/graph_differences.png){#fig:graph_differences width=95%}
+![Difference in MAE between each graph and `identity_no_trade`, with 95% confidence intervals. The two rows use different scales.](paper/figures/graph_differences.png){#fig:graph_differences width=95%}
 
 ## 5.3 Trade weights against equal weights
 
@@ -372,17 +378,18 @@ The models with the lowest errors at $h = 4$ are those that return to an average
 ## 6.3 Limitations
 
 1.  The corrected design was fixed after we had seen earlier results for the same period (Section 4.6). The results are not a test on unseen data.
-2.  A single episode of high inflation has a large effect on average errors. With 32 to 35 origins, the tests can detect only large or very regular differences.
+2.  A single episode of high inflation has a large effect on average errors, and there are only 32 to 35 origins. The GCN tests could miss gains of a third of the MAE or more (Section 5.2).
 3.  All neural and graph models share one configuration and take 30 optimiser steps, which may leave them undertrained. Tuning each of them could change the ranking and the effect of the links.
 4.  The first forecasts rest on 16 to 19 quarters of data, few for a model with up to 2,273 parameters.
 5.  We estimate no global VAR and no VAR with a Minnesota prior.
 6.  The widths of the prediction intervals rest on four to seven origins with low inflation, and coverage is far below the nominal rate. The CRPS results are secondary.
 7.  The data are final revised releases, so the study does not reproduce what a forecaster knew at the time.
-8.  The results apply to 20 EU countries, quarterly data, a small set of inputs and two network designs. They are about forecast accuracy and do not identify causes of inflation.
+8.  The 20 countries are an alphabetical cut of the EU, and the import shares leave out seven members and all countries outside the EU (Section 3.1). The results may differ for the full EU.
+9.  The results apply to quarterly data, a small set of inputs and two network designs. They are about forecast accuracy and do not identify causes of inflation.
 
 ## 6.4 Next steps
 
-The next step is a test on data that played no part in this work. Eurostat publishes HICP and bilateral trade for years before 2010. A single hypothesis about import partners could be fixed in advance and tested once on that period. Monthly data suit this better than quarterly data, because spillovers that last a few months are easier to see at that frequency.
+Two extensions would address the main limitations. The first is to repeat the benchmark with all 27 EU members, with the design, the seasonal benchmark and the training settings fixed in advance. The second is a test on data that played no part in this work. Eurostat publishes HICP and bilateral trade for years before 2010, and a single hypothesis about import partners could be tested once on that period. Monthly data suit this better than quarterly data, because spillovers that last a few months are easier to see at that frequency.
 
 # 7. Conclusion
 
@@ -402,6 +409,8 @@ An earlier and different version of this project is on SSRN: <https://doi.org/10
 
 **Conflict of interest:** none. **Funding:** none.
 
+**Use of generative AI:** Claude (Anthropic) was used in 2026 to write and revise the code, run the analysis, search the literature, and draft and edit the text. The author directed this work and is responsible for the content of the paper.
+
 # Appendix: Corrections to earlier drafts
 
 Earlier drafts reported a run (v2.1) with the following errors. All results in this paper come from a new run (v2.2) in which they are corrected.
@@ -417,6 +426,8 @@ Earlier drafts reported a run (v2.1) with the following errors. All results in t
 
 # References
 
+Angelopoulos, G., Bragoudakis, Z., Dimitriou, D., and Tsioutsios, A. (2026). A new proposal for forecasting inflation in the Eurozone: A global model. *Journal of Forecasting*, 45(5), 2393--2425.
+
 Atkeson, A., and Ohanian, L. E. (2001). Are Phillips curves useful for forecasting inflation? *Federal Reserve Bank of Minneapolis Quarterly Review*, 25(1), 2--11.
 
 Auer, R. A., Levchenko, A. A., and Sauré, P. (2019). International inflation spillovers through input linkages. *Review of Economics and Statistics*, 101(3), 507--521.
@@ -425,9 +436,15 @@ Bańbura, M., Giannone, D., and Reichlin, L. (2010). Large Bayesian vector autor
 
 Benjamini, Y., and Hochberg, Y. (1995). Controlling the false discovery rate: A practical and powerful approach to multiple testing. *Journal of the Royal Statistical Society: Series B*, 57(1), 289--300.
 
+Campagne, E., Amara-Ouali, Y., Goude, Y., Zehavi, I., and Kalogeratos, A. (2026). A diagnostic protocol for GNNs in electricity load forecasting: Separating parameter sharing from neighborhood access. *arXiv preprint* arXiv:2610.35074.
+
 Canova, F., and Ciccarelli, M. (2013). Panel vector autoregressive models: A survey. *Advances in Econometrics*, 32, 205--246.
 
 Ciccarelli, M., and Mojon, B. (2010). Global inflation. *Review of Economics and Statistics*, 92(3), 524--535.
+
+Clark, T. E., and West, K. D. (2007). Approximately normal tests for equal predictive accuracy in nested models. *Journal of Econometrics*, 138(1), 291--311.
+
+Coroneo, L., and Iacone, F. (2020). Comparing predictive accuracy in small samples using fixed-smoothing asymptotics. *Journal of Applied Econometrics*, 35(4), 391--409.
 
 Dewachter, H., Houssa, R., and Toffano, P. (2012). Spatial propagation of macroeconomic shocks in Europe. *Review of World Economics*, 148(2), 377--402.
 
@@ -449,6 +466,8 @@ Kawamoto, T., Tsubaki, M., and Obuchi, T. (2018). Mean-field theory of graph neu
 
 Kipf, T. N., and Welling, M. (2017). Semi-supervised classification with graph convolutional networks. *International Conference on Learning Representations*.
 
+Kirschstein, N., and Sun, Y. (2024). The merit of river network topology for neural flood forecasting. *Proceedings of the 41st International Conference on Machine Learning*, PMLR 235, 24713--24725.
+
 Li, Y., Yu, R., Shahabi, C., and Liu, Y. (2018). Diffusion convolutional recurrent neural network: Data-driven traffic forecasting. *International Conference on Learning Representations*.
 
 Litterman, R. B. (1986). Forecasting with Bayesian vector autoregressions: Five years of experience. *Journal of Business and Economic Statistics*, 4(1), 25--38.
@@ -457,9 +476,13 @@ Makridakis, S., Spiliotis, E., and Assimakopoulos, V. (2018). Statistical and ma
 
 Martin, F., and Crespo Cuaresma, J. (2017). Weighting schemes in global VAR modelling: A forecasting exercise. *Letters in Spatial and Resource Sciences*, 10(1), 45--56.
 
+Medeiros, M. C., Schütte, E. C. M., and Soussi, T. S. (2026). Global inflation forecasting. *International Journal of Forecasting*, in press. <https://doi.org/10.1016/j.ijforecast.2026.09.003>
+
 Medeiros, M. C., Vasconcelos, G. F. R., Veiga, Á., and Zilberman, E. (2021). Forecasting inflation in a data-rich environment: The benefits of machine learning methods. *Journal of Business and Economic Statistics*, 39(1), 98--119.
 
 Nason, G. P., and Palasciano, H. A. (2026). Forecasting UK consumer price inflation with RaGNAR: Random generalised network autoregressive processes. *International Journal of Forecasting*, 42(1), 181--202.
+
+Nason, G. P., and Wei, J. L. (2022). Quantifying the economic response to COVID-19 mitigations and death rates via forecasting purchasing managers' indices using generalised network autoregressive models with exogenous variables. *Journal of the Royal Statistical Society Series A*, 185(4), 1778--1792.
 
 Pesaran, M. H., Schuermann, T., and Weiner, S. M. (2004). Modeling regional interdependencies using a global error-correcting macroeconometric model. *Journal of Business and Economic Statistics*, 22(2), 129--162.
 

@@ -27,7 +27,7 @@ The SSRN entry is an earlier paper on 23 economies with different data. It advis
 ```
 .
 ├── data/raw/v2/                 # Eurostat HICP and Comext data
-├── data/processed/v2/           # Quarterly panel, trade matrices, forecast samples
+├── data/processed/v2/           # Quarterly panel and trade matrices
 ├── docs/                        # Guides and research protocols
 ├── experiments/results/         # Result files (v2_2, not in the repo) and records of the old v2.1 run
 ├── paper/
@@ -48,21 +48,12 @@ The SSRN entry is an earlier paper on 23 economies with different data. It advis
 
 ## Installation
 
-### Option A: pip (recommended)
-
 ```bash
 git clone https://github.com/mrayanasim09/MarketEquationDiscovery
 cd MarketEquationDiscovery
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-```
-
-### Option B: Conda
-
-```bash
-conda env create -f environment.yml
-conda activate inflation-gnn
 ```
 
 ---
@@ -78,6 +69,7 @@ Run the benchmark (v2.2) that the paper reports. It needs Python 3.12 or newer, 
 The run's result files (27 MB) are attached to the [v2.2.0 release](https://github.com/mrayanasim09/MarketEquationDiscovery/releases/tag/v2.2.0). With them in `experiments/results/v2_2/`, these commands rebuild the paper's figures and tables, then the LaTeX, PDF and Word copies:
 
 ```bash
+python -m src.models.v2_2.robustness  # extra checks for Tables 9 and 10; under an hour
 python -m src.models.paper_figures
 python -m src.models.paper_tables
 python paper/build.py              # needs pandoc and xelatex

@@ -23,7 +23,7 @@ from src.retest.spillover import (
 )
 
 PRICES = [Path("data/raw/v2/macro/macro_observations.csv"), Path("data/raw/retest/core_prices.csv")]
-TRADE = [Path("data/raw/v2/trade/trade_observations.csv"), Path("data/raw/retest/trade.csv")]
+TRADE = [Path("data/raw/v2/trade/trade_observations.csv")]
 ORIGINS, BURN_IN = 119, 60
 
 

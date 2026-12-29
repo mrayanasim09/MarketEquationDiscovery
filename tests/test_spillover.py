@@ -12,6 +12,8 @@ from src.retest.spillover import (
     distance_weights,
     estimate,
     import_weights,
+    load,
+    shares,
 )
 
 COUNTRIES = ["AUT", "BEL", "DEU", "ESP", "FRA", "ITA", "NLD", "POL"]
@@ -63,6 +65,36 @@ def test_weights_are_import_shares_from_the_four_quarters_before_the_month():
     exports[quarters[-1]] = np.full((3, 3), np.nan)  # the current quarter must not be used
     weights = import_weights(exports, pd.Period("2000-03", "M"))
     assert np.allclose(weights[0], [0, 0.75, 0.25])
+
+
+def test_a_country_without_imports_is_refused():
+    with pytest.raises(ValueError, match="no imports"):
+        shares(np.array([[0.0, 1, 1], [0, 5, 0], [1, 1, 0]]))
+
+
+def test_origins_without_a_full_year_of_lags_are_refused():
+    y, months, origins, trade, distance = example(0.4)
+    with pytest.raises(ValueError, match="earlier months"):
+        estimate(y, months, origins - 1, trade, distance, np.random.default_rng(1), placebos=5)
+
+
+def test_loading_refuses_repeated_and_absent_trade_months(tmp_path):
+    countries, months = ["AUT", "BEL"], pd.period_range("2015-01", "2015-06", freq="M").astype(str)
+    prices = [(c, f"{m}-01", "X", 100 + k) for c in countries for k, m in enumerate(months)]
+    trade = pd.DataFrame(
+        [(a, b, m, 1.0) for a in countries for b in countries if a != b for m in months],
+        columns=["exporter", "importer", "observation_period", "trade_value"],
+    )
+    names = ["entity_id", "observation_date", "variable", "value"]
+    pd.DataFrame(prices, columns=names).to_csv(tmp_path / "prices.csv", index=False)
+    trade.to_csv(tmp_path / "trade.csv", index=False)
+    trade[trade.observation_period != "2015-05"].to_csv(tmp_path / "gap.csv", index=False)
+    whole = [tmp_path / "trade.csv"]
+    assert load([tmp_path / "prices.csv"], whole, countries)[2] == 0
+    with pytest.raises(ValueError, match="more than once"):
+        load([tmp_path / "prices.csv"], whole * 2, countries)
+    with pytest.raises(ValueError, match="2015-05"):
+        load([tmp_path / "prices.csv"], [tmp_path / "gap.csv"], countries)
 
 
 def test_decision_rule():

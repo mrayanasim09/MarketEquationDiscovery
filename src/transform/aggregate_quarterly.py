@@ -70,9 +70,9 @@ def main() -> int:
     macro_countries = set(panel.loc[panel["hicp_all_items_complete"] & panel["hicp_energy_complete"], "entity_id"])
     trade = pd.read_csv(TRADE_RAW)
     trade_countries = set(trade["exporter"]) & set(trade["importer"])
-    countries = sorted(macro_countries & trade_countries)
-    if len(countries) < 20:
-        raise ValueError(f"fewer than 20 countries have both complete HICP components and bilateral trade: {len(countries)}")
+    if one_sided := macro_countries ^ trade_countries:  # dropping them silently would change the sample
+        raise ValueError(f"countries with inflation or trade data but not both: {sorted(one_sided)}")
+    countries = sorted(macro_countries)
     COUNTRIES_FILE.write_text(json.dumps(countries, indent=2) + "\n")
     print(f"Wrote {OUT_FILE}: {len(panel):,} country-quarter rows; {len(countries)} aligned macro-trade countries")
     return 0

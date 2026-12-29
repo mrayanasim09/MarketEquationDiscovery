@@ -24,14 +24,25 @@ def to_latex(markdown: str) -> str:
     return subprocess.run(command, input=markdown, capture_output=True, text=True, check=True).stdout
 
 
+def escape(text: str) -> str:
+    return re.sub(r"([&%$#_{}])", r"\\\1", str(text))
+
+
+def author_block(authors: list[dict]) -> str:
+    return r" \and ".join(
+        rf"{escape(a['name'])} \\ {escape(a['affiliation'])} \\ \texttt{{{escape(a['email'])}}} \\ ORCID: {a['orcid']}" for a in authors
+    )
+
+
 def build_tex(markdown: str, old_tex: str) -> str:
     front, body = markdown.removeprefix("---\n").split("\n---\n", 1)
     meta = yaml.safe_load(front)
     preamble = old_tex[: old_tex.index("\\begin{document}")]
     for pattern, value in (
-        (r"(pdftitle=\{).*?(\},\n)", meta["title"]),
-        (r"(pdfkeywords=\{).*?(\},\n  hidelinks)", ", ".join(meta["keywords"])),
-        (r"(\\title\{).*?(\}\n)", meta["title"]),
+        (r"(pdftitle=\{).*?(\},\n)", escape(meta["title"])),
+        (r"(pdfkeywords=\{).*?(\},\n  hidelinks)", escape(", ".join(meta["keywords"]))),
+        (r"(\\title\{).*?(\}\n)", escape(meta["title"])),
+        (r"(\\author\{).*?(\}\n\\date)", author_block(meta["author"])),
         (r"(\\date\{).*?(\}\n)", str(meta["date"])),
     ):
         preamble, count = re.subn(pattern, lambda m, v=value: m[1] + v + m[2], preamble, count=1, flags=re.S)

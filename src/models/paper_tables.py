@@ -1,4 +1,4 @@
-"""Write Tables 1 and 4-8 of paper/manuscript.md from the v2.2 results.
+"""Write Tables 1 and 4-10 of paper/manuscript.md from the benchmark results and the robustness checks.
 
 Each table sits between `<!-- table N -->` and `<!-- end table N -->`. Running this
 module replaces what is between the markers; `--check` only compares and exits 1 on
@@ -10,20 +10,23 @@ import re
 import sys
 
 import pandas as pd
+from scipy import stats
 
 from src.config import DATA_PROCESSED, ROOT
+from src.models.evaluate_benchmark_engine_v2_1 import _dm_hln
 from src.models.v2_2.config import CONFIG, RESULTS
 from src.models.v2_2.evaluate import CONTROL, EQUAL_WEIGHTS
 
 PAPER = ROOT / "paper/manuscript.md"
 PANEL = DATA_PROCESSED / "v2/quarterly_feature_panel.csv"
 COUNTRIES = DATA_PROCESSED / "v2/countries.json"
+ROBUSTNESS = ROOT / "experiments/results/v2_3_robustness"
 HORIZONS = CONFIG["horizons"]
 GRAPH_MODELS = CONFIG["models"]["graph"]
 NAMES = {
     "constant": "Constant 2%", "arima": "ARIMA", "shrinkage_var": "Shrinkage VAR", "dynamic_factor": "Dynamic Factor", "ets": "ETS",
     "gcn": "GCN", "gradient_boosting": "Gradient Boosting", "lstm": "LSTM", "mlp": "MLP", "persistence": "Persistence",
-    "ridge": "Ridge", "tcn": "TCN", "temporal_graph": "Temporal Graph", "var": "VAR",
+    "ridge": "Ridge", "seasonal": "Seasonal mean", "tcn": "TCN", "temporal_graph": "Temporal Graph", "var": "VAR",
 }
 TABLE_1_COUNTRIES = ["AUT", "DEU", "EST", "FRA", "GRC", "HUN", "ITA", "NLD"]
 
@@ -59,6 +62,39 @@ def _differences(tests: pd.DataFrame, comparator: str) -> list[list[str]]:
     return [[f"`{graph}`", *(cell((graph, model, h)) for model in GRAPH_MODELS for h in HORIZONS)] for graph in graphs]
 
 
+def interval(tests: pd.DataFrame, level: float = 0.95) -> tuple[pd.Series, pd.Series]:
+    """Confidence limits from the standard error of the Diebold-Mariano test."""
+    margin = stats.t.ppf(0.5 + level / 2, tests.origins - 1) * (tests.loss_difference / tests.dm_stat).abs()
+    return tests.loss_difference - margin, tests.loss_difference + margin
+
+
+def origin_losses(forecasts: pd.DataFrame, by: list[str]) -> pd.Series:
+    """MAE over countries and seeds, for each origin."""
+    return (forecasts["mean"] - forecasts.actual).abs().groupby([forecasts[key] for key in [*by, "horizon", "graph_variant", "forecast_origin"]]).mean()
+
+
+def links_effect(losses: pd.Series, key: tuple) -> list[str]:
+    """MAE without links, then the difference that import shares make, with its unadjusted p-value."""
+    without, change = [], []
+    for h in HORIZONS:
+        control, linked = losses.loc[(*key, h, CONTROL)], losses.loc[(*key, h, "import_share")]
+        difference = (linked - control).to_numpy()
+        without.append(f"{control.mean():.3f}")
+        change.append(f"{difference.mean():+.3f} ({_dm_hln(difference, h + 1)[1]:.2f})")
+    return without + change
+
+
+def robustness_tables(main_run: pd.DataFrame, retrained: pd.DataFrame, simple: pd.DataFrame) -> dict[int, str]:
+    header = [*(f"No links h={h}" for h in HORIZONS), *(f"Links h={h}" for h in HORIZONS)]
+    losses = origin_losses(pd.concat([main_run.assign(setting="as in the benchmark"), retrained]), ["model", "setting"])
+    rows_9 = [[f"{NAMES[model]}, {setting}", *links_effect(losses, (model, setting))]
+              for model in GRAPH_MODELS for setting in ["as in the benchmark", *retrained.setting.unique()]]
+    linear = simple[simple.model == "linear"]
+    linear_losses = origin_losses(linear, ["setting"])
+    rows_10 = [[setting, *links_effect(linear_losses, (setting,))] for setting in linear.setting.unique()]
+    return {9: _markdown(rows_9, ["Network and training", *header]), 10: _markdown(rows_10, ["Linear model", *header])}
+
+
 def build_tables(metrics: pd.DataFrame, tests: pd.DataFrame, panel: pd.DataFrame) -> dict[int, str]:
     by_model = with_no_trade_graph(metrics).groupby(["model", "metric", "horizon"]).value.mean().unstack(["metric", "horizon"])
     by_model = by_model.sort_values(("mae", 1))
@@ -70,7 +106,7 @@ def build_tables(metrics: pd.DataFrame, tests: pd.DataFrame, panel: pd.DataFrame
     columns = ["size", "mean", "std", "min", "max"]
     by_country, pooled = inflation.groupby("entity_id").cpi_yoy.agg(columns), inflation.cpi_yoy.agg(columns)
     rows_1 = [[name, str(int(row["size"])), *(f"{row[key]:.2f}" for key in columns[1:])]
-              for name, row in [*((c, by_country.loc[c]) for c in TABLE_1_COUNTRIES), ("All 20 countries, pooled", pooled)]]
+              for name, row in [*((c, by_country.loc[c]) for c in TABLE_1_COUNTRIES), (f"All {len(by_country)} countries, pooled", pooled)]]
 
     def headed(names: list[str]) -> list[str]:
         return [f"{name} h={h}" for name in names for h in HORIZONS]
@@ -108,7 +144,11 @@ def load_panel_table() -> pd.DataFrame:
 
 
 def main(argv: list[str]) -> int:
-    tables = build_tables(pd.read_parquet(RESULTS / "metrics.parquet"), pd.read_parquet(RESULTS / "tests.parquet"), load_panel_table())
+    simple = pd.read_parquet(ROBUSTNESS / "simple_forecasts.parquet")
+    main_run = pd.read_parquet(RESULTS / "forecasts.parquet", columns=["model", "graph_variant", "horizon", "forecast_origin", "mean", "actual"])
+    metrics = pd.read_parquet(RESULTS / "metrics.parquet")
+    tables = build_tables(metrics, pd.read_parquet(RESULTS / "tests.parquet"), load_panel_table())
+    tables |= robustness_tables(main_run, pd.read_parquet(ROBUSTNESS / "graph_forecasts.parquet"), simple)
     current = PAPER.read_text()
     updated = insert_tables(current, tables)
     if "--check" in argv:

@@ -15,13 +15,6 @@ TRADE_RAW = V2_RAW / "trade" / "trade_observations.csv"
 SOURCE_REGISTRY = V2_RAW / "metadata" / "source_registry.csv"
 COUNTRIES_FILE = V2_PROCESSED / "countries.json"
 
-# Conservative pseudo-real-time reference-period lags. Raw source downloads are
-# current-release snapshots, not historic vintages; these lags prevent use of
-# same-quarter information in the forecasting design.
-MACRO_LAG_QUARTERS = 1
-TRADE_LAG_QUARTERS = 1
-HORIZONS = (1, 2, 4)
-
 
 def require_validated_raw() -> None:
     """Fail if raw inputs changed since their successful validation run."""

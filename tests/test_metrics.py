@@ -2,6 +2,7 @@ import math
 
 import numpy as np
 import pandas as pd
+import pytest
 from scipy import stats
 
 from src.models.evaluate_benchmark_engine_v2_1 import (
@@ -95,3 +96,9 @@ def test_dm_hln_known_case():
     assert np.isclose(stat, expected_stat, rtol=1e-5), (
         f"DM stat {stat:.4f} differs from expected {expected_stat:.4f}"
     )
+
+
+def test_dm_hln_matches_a_worked_example_with_one_lag():
+    """Mean 1, deviations (1, -1, 1, -1): variance 1, lag-one autocovariance -3/4, so 1 - 2 * (1/2) * 3/4 = 1/4."""
+    statistic, _ = _dm_hln(np.array([2.0, 0, 2, 0]), horizon=2)
+    assert statistic == pytest.approx(1 / math.sqrt(0.25 / 4) * math.sqrt((4 + 1 - 4 + 2 / 4) / 4))

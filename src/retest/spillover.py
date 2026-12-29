@@ -39,7 +39,10 @@ def distances(countries: list[str]) -> np.ndarray:
 def shares(flows: np.ndarray) -> np.ndarray:
     """Zero the diagonal and scale each row to sum to 1."""
     flows = flows * (1 - np.eye(flows.shape[-1]))
-    return flows / flows.sum(-1, keepdims=True)
+    total = flows.sum(-1, keepdims=True)
+    if not (total > 0).all():
+        raise ValueError("a country has no imports in at least one period")
+    return flows / total
 
 
 def distance_weights(countries: list[str]) -> np.ndarray:
@@ -63,6 +66,8 @@ def estimate(
     The placebo relabels the countries of the trade network and leaves everything else alone.
     """
     n_origins, n = len(origins), inflation.shape[1]
+    if origins.min() < max(LAGS) or origins.max() + horizon >= len(inflation):
+        raise ValueError(f"each origin needs {max(LAGS)} earlier months and {horizon} later")
     calendar = months[origins + horizon].month.to_numpy()
     same = (calendar[:, None] == calendar).astype(float)
     same /= same.sum(1, keepdims=True)
@@ -123,8 +128,14 @@ def load(prices_csv: list[Path], trade_csv: list[Path], countries: list[str]) ->
     trade = pd.concat(map(pd.read_csv, trade_csv))
     trade = trade[trade.exporter.isin(countries) & trade.importer.isin(countries)]
     trade = trade.dropna(subset="trade_value")
-    expected = len(countries) * (len(countries) - 1) * trade.observation_period.nunique()
-    trade["quarter"] = pd.PeriodIndex(trade.observation_period, freq="M").asfreq("Q")
+    if trade.duplicated(["exporter", "importer", "observation_period"]).any():
+        raise ValueError("a trade value appears more than once")
+    period = pd.PeriodIndex(trade.observation_period, freq="M")
+    span = pd.period_range(period.min(), period.max(), freq="M")
+    if period.nunique() != len(span):
+        raise ValueError(f"trade has no values at all for {', '.join(map(str, span.difference(period)))}")
+    expected = len(countries) * (len(countries) - 1) * len(span)
+    trade["quarter"] = period.asfreq("Q")
     exports = {
         quarter: rows.pivot_table(index="exporter", columns="importer", values="trade_value", aggfunc="sum")
         .reindex(index=countries, columns=countries).fillna(0).to_numpy()

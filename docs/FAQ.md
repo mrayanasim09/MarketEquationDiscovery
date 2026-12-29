@@ -7,7 +7,7 @@ A neural network's error depends on its random starting weights. At h = 1 the GC
 The differences are not statistically significant. For the GCN they come mostly from the inflation peak in 2022 and 2023, when its forecasts were too high, and more so with links to other countries. See Section 5.4 of the paper.
 
 **I see convergence warnings. Is something broken?**
-No. Some models are fitted on few quarters. If a model cannot be fitted, the benchmark uses the persistence forecast instead.
+No. ARIMA fits four lag lengths and drops any that did not finish. If no fit of a model finishes, the benchmark uses the persistence forecast and marks the row in the `fallback` column.
 
 **How long does a full run take?**
 It takes under an hour on an Apple Silicon laptop. For a quick test with two seeds, run `python -m src.models.v2_2.run --trial FOLDER`.

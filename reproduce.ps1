@@ -4,7 +4,7 @@ Runs the corrected benchmark (v2.2) on Windows.
 
 .DESCRIPTION
 Expected runtime: under an hour on an Apple Silicon laptop.
-Results go to experiments\results\v2_2\. The run stops if results already exist there.
+Results go to experiments\results\v2_3\. The run stops if results already exist there.
 #>
 
 $ErrorActionPreference = "Stop"

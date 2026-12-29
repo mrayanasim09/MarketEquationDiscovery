@@ -12,6 +12,7 @@ from src.models.paper_tables import (
     GRAPH_MODELS,
     HORIZONS,
     NAMES,
+    interval,
     load_panel_table,
     with_no_trade_graph,
 )
@@ -34,7 +35,7 @@ def _save(figure: plt.Figure, name: str) -> None:
 
 
 def graph_differences(tests: pd.DataFrame) -> None:
-    """Difference in MAE between each graph and the no-trade graph, with bootstrap intervals."""
+    """Difference in MAE between each graph and the no-trade graph, with 95% intervals from the test's standard error."""
     primary = tests[(tests.family == "primary") & (tests.comparator == CONTROL)].set_index(["model", "horizon", "graph_variant"]).sort_index()
     graphs = [graph for graph in reversed(CONFIG["graph_variants"]) if graph != CONTROL]
     figure, axes = plt.subplots(2, len(HORIZONS), figsize=(10, 6), sharey=True, sharex="row")
@@ -42,7 +43,7 @@ def graph_differences(tests: pd.DataFrame) -> None:
         for axis, horizon in zip(row, HORIZONS, strict=True):
             part = primary.loc[(model, horizon)].loc[graphs]
             axis.axvline(0, color=GRAY, linewidth=1)
-            axis.hlines(graphs, part.ci_low, part.ci_high, color=COLORS[model], linewidth=2)
+            axis.hlines(graphs, *interval(part), color=COLORS[model], linewidth=2)
             axis.plot(part.loss_difference, graphs, "o", color=COLORS[model], markersize=7, markeredgecolor="white")
             axis.set_title(f"{NAMES[model]}, h = {horizon}", fontsize=10)
             axis.grid(axis="y", visible=False)

@@ -13,13 +13,14 @@ cd MarketEquationDiscovery
 - Results go to `experiments/results/v2_2/`. The files behind the paper are attached to the [v2.2.0 release](https://github.com/mrayanasim09/MarketEquationDiscovery/releases/tag/v2.2.0).
 - The run stops if results already exist there, or if `src` or `data/processed` has uncommitted changes.
 - File hashes differ between runs even when the forecasts agree, because each file stores its run ID and timestamp.
-- `statsmodels` prints convergence warnings for some models. If a model cannot be fitted, the run uses the persistence forecast and marks the row in the `fallback` column.
+- If a time-series model cannot be fitted, or its fit does not finish, the run uses the persistence forecast and marks the row in the `fallback` column.
 
 ## Rebuilding the paper
 
 With the result files in place:
 
 ```bash
+.venv/bin/python -m src.models.v2_2.robustness  # only if experiments/results/v2_2_robustness/ is missing; under an hour
 .venv/bin/python -m src.models.paper_figures   # paper/figures/
 .venv/bin/python -m src.models.paper_tables    # tables in paper/manuscript.md
 .venv/bin/python paper/build.py                # LaTeX, PDF and Word; needs pandoc and xelatex

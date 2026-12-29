@@ -1,13 +1,9 @@
-"""Journal metrics and origin-level inference for completed v2.1 forecast transactions.
-
-This module implements the pre-registered evaluation protocol for the v2.1
-prospective benchmark, including:
+"""Error measures and origin-level tests for the benchmark:
 
 - Deterministic scoring (RMSE, MAE, sMAPE) with origin-level aggregation
 - Probabilistic scoring (CRPS, interval coverage and width at 80%/95%)
 - Diebold-Mariano tests with Harvey-Leybourne-Newbold finite-sample
   correction and Bartlett HAC kernel
-- Moving-block bootstrap confidence intervals
 - Benjamini-Hochberg FDR correction for multiplicity
 """
 from __future__ import annotations
@@ -19,7 +15,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from src.models.storage_v2_1 import METRIC_COLUMNS, PROVENANCE
+PROVENANCE = ["run_id", "git_commit", "dataset_version", "configuration_id", "execution_timestamp"]
+METRIC_COLUMNS = PROVENANCE + ["model", "graph_variant", "seed", "horizon", "metric", "value", "origin_count"]
 
 
 def _smape(actual: np.ndarray, mean: np.ndarray) -> np.ndarray:
@@ -91,7 +88,7 @@ def _dm_hln(difference: np.ndarray, horizon: int) -> tuple[float, float]:
     centered = difference - difference.mean()
     variance = float(np.mean(centered * centered))
     for step in range(1, lag + 1):
-        covariance = float(np.mean(centered[step:] * centered[:-step]))
+        covariance = float(np.sum(centered[step:] * centered[:-step])) / n  # n, not n - step, keeps the variance positive
         variance += 2 * (1 - step / (lag + 1)) * covariance
     if variance <= 0:
         return float("nan"), float("nan")
@@ -99,27 +96,6 @@ def _dm_hln(difference: np.ndarray, horizon: int) -> tuple[float, float]:
     hln = math.sqrt((n + 1 - 2 * horizon + horizon * (horizon - 1) / n) / n)
     statistic *= hln
     return float(statistic), float(2 * stats.t.sf(abs(statistic), df=n - 1))
-
-
-def _moving_block_ci(values: np.ndarray, block: int, draws: int, rng: np.random.Generator) -> tuple[float, float]:
-    """Moving-block bootstrap 95% confidence interval for the mean of *values*.
-
-    Resamples contiguous blocks of length *block* with replacement and
-    returns the (2.5th, 97.5th) percentiles of the bootstrap distribution.
-    """
-    n = len(values)
-    if n < 2:
-        return float("nan"), float("nan")
-    block = min(block, n)
-    means = np.empty(draws)
-    for draw in range(draws):
-        sample: list[float] = []
-        while len(sample) < n:
-            start = int(rng.integers(0, n - block + 1))
-            sample.extend(values[start:start + block])
-        means[draw] = np.mean(sample[:n])
-    low, high = np.quantile(means, [0.025, 0.975])
-    return float(low), float(high)
 
 
 def _bh_monotone(pvalues: pd.Series) -> pd.Series:

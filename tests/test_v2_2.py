@@ -102,6 +102,7 @@ def test_no_model_sees_the_origin_quarter_or_later(panel, horizon):
     future.cpi[t:] = 99.0
     future.energy[t:] = 99.0
     future.trade[t:] = 1e12
+    future.prices[t:] = 1e6
     for group, names in CONFIG["models"].items():
         for name in names:
             seed = 42 if group in ("neural", "graph") else None
@@ -111,6 +112,16 @@ def test_no_model_sees_the_origin_quarter_or_later(panel, horizon):
                 forecast(name, future, horizon, t, seed=seed, variant=variant)[0],
                 err_msg=name,
             )
+
+
+def test_an_unfinished_fit_is_recorded_as_a_fallback(panel, monkeypatch):
+    t = panel.index("2017Q1")
+    value, fallback = forecast("dynamic_factor", panel, 1, t)
+    assert not fallback.any() and np.abs(value - panel.cpi[t - 1]).max() > 0.01
+    monkeypatch.setattr(forecasters, "MAX_ITERATIONS", 5)
+    value, fallback = forecast("dynamic_factor", panel, 1, t)
+    assert fallback.all()
+    np.testing.assert_array_equal(value, panel.cpi[t - 1])
 
 
 def test_linear_models_recover_a_non_zero_mean():
@@ -155,10 +166,9 @@ def test_paired_tests_find_a_known_difference():
     errors = {("gcn", v): 1.0 for v in GRAPH_VARIANTS} | {("temporal_graph", v): 1.0 for v in GRAPH_VARIANTS}
     errors[("gcn", "import_share")] = 0.5
     errors |= {(c, "none"): 1.0 for c in CONFIG["comparators"]}
-    result = paired_tests(_forecast_frame(errors), horizons=[1], draws=200)
+    result = paired_tests(_forecast_frame(errors), horizons=[1])
     primary = result[result.family == "primary"]
     assert len(primary) == 2 * (7 + 6)
     hit = primary[(primary.model == "gcn") & (primary.graph_variant == "import_share") & (primary.comparator == "identity_no_trade")].iloc[0]
     assert hit.loss_difference == pytest.approx(-0.5, abs=0.05) and hit.p_value_bh < 0.001
-    assert hit.ci_high < 0
     assert (result.p_value_bh >= result.p_value - 1e-12).all()

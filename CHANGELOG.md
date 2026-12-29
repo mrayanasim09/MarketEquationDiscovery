@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
+- Protocol v2.3 and trade data for all 27 EU countries. The first 20 had been cut off alphabetically.
+- A seasonal mean forecast as a benchmark model and comparator.
 - Corrected benchmark in `src/models/v2_2`. The full run is from commit `5c5be77`.
 - The paper reports the v2.2 results, with new tables, figures and conclusions. `src/models/paper_figures.py` replaces `generate_v2_1_manuscript.py`.
 - `src/models/paper_tables.py`, which writes the paper's tables from the result files, and `paper/build.py`, which builds the LaTeX, PDF and Word copies.
@@ -14,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `src/retest`: a draft of the test on 1999-2009 data and a simulation of how often it would detect an effect. Neither has used that data.
 
 ### Fixed
+- The country list stops with an error if a country has inflation or trade data but not both. It used to drop the country silently.
+- The Diebold-Mariano variance divides autocovariances by n, the standard formula.
 - Trade graphs keep each country's own inflation. In the saved v2.1 results, six of the seven gave it almost no weight.
 - Table 6 of the paper reported 7, 4 and 3 of 20 seeds beating ARIMA. The result file says 0 in each case.
 - The BVAR tuning record, which came from no run, was replaced with a real validation.
@@ -24,7 +28,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - v2.2 results record the commit at the start of the run and the hashes of the files it reads.
 - `reproduce.sh` and `reproduce.ps1` run v2.2 and require Python 3.12.
 
+- The dynamic factor model is fitted to the end. It stopped after 50 steps at every origin of the reported run. An unfinished time-series fit now counts as a failed fit.
+- A quarter with fewer than three months of trade data gets no graph, and a run stops at the start if the last quarter lacks inflation.
+- The retest refuses a country without imports, duplicate or missing trade months, and origins without a full year of history.
+- New raw and processed data files are no longer ignored by git.
+- `paper/build.py` takes the PDF's author details from `manuscript.md`.
+
 ### Removed
+- `create_splits.py`, `transform/validate.py` and the four files they wrote, which the benchmark never read; `analyze_v2_1_results.py`; the bootstrap intervals; `environment.yml` and `seaborn`.
 - Four citations that could not be found in Crossref or by web search.
 - The old v2 engine, scripts that patched the paper by hand, the unused IMF and Comtrade scripts, and `networkx`.
 - The v2.1 engine, its tuning, validators and report script. Their last version is in commit `9deb0a6`.

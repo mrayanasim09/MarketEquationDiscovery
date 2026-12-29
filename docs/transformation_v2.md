@@ -1,6 +1,5 @@
 # V2 Transformation and Forecasting-Dataset Design
 
-**Status:** Processed v2 dataset generated and validated; no model has been trained.  
 **Input boundary:** validated files under `data/raw/v2/` only.  
 **Output boundary:** `data/processed/v2/` only.  
 **Legacy boundary:** v1 data and results are not read or modified by this pipeline.
@@ -11,7 +10,6 @@
 validated monthly HICP / Comext raw observations
   -> complete-quarter aggregation
   -> quarterly inflation features and directed graph snapshots
-  -> lagged rolling-origin forecast samples
 ```
 
 Each transform starts by verifying that raw macro, trade, and source-registry hashes still match `data/raw/v2/validation_manifest.json`. A change to any raw input requires raw validation to be rerun before processing.
@@ -48,7 +46,7 @@ The graph node set is the verified macro–trade intersection of 20 countries in
 trade_eur(i, j, q) = sum(monthly Comext export VALUE_IN_EUROS from i to j)
 ```
 
-The sum is calculated only when all three monthly directed exports are observed. An incomplete pair-quarter is not imputed as zero.
+The sum is calculated only when all three monthly directed exports are observed. An incomplete pair-quarter is marked as unobserved in the mask, and `load_panel` gives it a weight of zero. A quarter with fewer than three months of data for every pair has no graph.
 
 Outputs:
 
@@ -69,29 +67,7 @@ At forecast origin `t` for target horizon `h`:
 - macro input: `cpi_yoy(i, t - 1)` and `energy_cpi_yoy(i, t - 1)`;
 - graph input: directed trade snapshot for `t - 1`.
 
-The one-quarter macro lag is conservative: it prevents same-quarter macro data from entering an end-of-quarter forecast origin. The one-quarter trade lag implements the v2 protocol’s availability rule. `forecast_samples.csv` records every origin, input-quarter, graph-quarter, target-quarter, and split explicitly.
-
-## Rolling-origin splits
-
-No random split is used. All split boundaries are fixed before model evaluation:
-
-| Split | Origins |
-|---|---|
-| Train-design origins | 2011Q2–2014Q4 |
-| Validation origins | 2015Q1–2016Q4 |
-| Test origins | 2017Q1 onward, subject to horizon-specific target availability |
-
-At every origin, a fit may use only preceding origins in an expanding window; `expanding_train_end` is persisted in `forecast_origins.csv`.
-
-Generated origin counts are:
-
-| Horizon | Train | Validation | Test |
-|---|---:|---:|---:|
-| 1 quarter | 15 | 8 | 35 |
-| 2 quarters | 15 | 8 | 34 |
-| 4 quarters | 15 | 8 | 32 |
-
-Thus each horizon meets the protocol minimum of 32 test origins. The 4-quarter test window is the binding evaluation design.
+The one-quarter macro lag is conservative: it prevents same-quarter macro data from entering an end-of-quarter forecast origin. The one-quarter trade lag implements the v2 protocol’s availability rule. The models apply both lags themselves, in `src/models/v2_2/forecasters.py`, and `tests/test_v2_2.py` checks that no model sees the origin quarter or later.
 
 ## Processed outputs
 
@@ -104,26 +80,11 @@ data/processed/v2/
 ├── adjacency_directed_trade_eur.npy
 ├── adjacency_directed_observed_mask.npy
 ├── quarters.json
-├── graph_manifest.json
-├── forecast_origins.csv
-├── forecast_samples.csv
-├── split_report.json
-└── transformation_validation.json
+└── graph_manifest.json
 ```
-
-## Validation
-
-Run after all transforms:
-
-```bash
-.venv/bin/python -m src.transform.validate
-```
-
-The gate verifies raw-hash lineage, country-order consistency, complete country coverage at each forecast origin, strict macro and graph lags, future-only targets, existing graph references, and at least 32 test origins per required horizon.
 
 ## Limitations to retain in later analysis
 
 - The panel is regional: 20 European economies, not a global system.
 - Eurostat responses are archived current-release snapshots; they do not recreate historical data vintages.
 - The graph is directed exports in current euros; it is not a measure of imports, total bilateral trade, or causal exposure.
-- The final-test requirement is met, but the 2010–2025 history leaves a relatively compact pre-test training/validation span. Model tuning must remain strictly confined to the eight validation origins and all model comparisons must retain the common origin structure.

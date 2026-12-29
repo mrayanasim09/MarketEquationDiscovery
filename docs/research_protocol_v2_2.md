@@ -52,6 +52,8 @@ All results are reported, whatever they show.
 
 **Result.** The reported run is from commit `5c5be77` (2026-12-29). Section 5 of the paper gives all 78 primary tests.
 
+**Changes after the reported run (2026-12-29).** The dynamic factor model stopped after 50 steps, before its fit had finished, at every origin. The code now allows 1,000 steps and treats an unfinished ARIMA, ETS or factor fit as a failed fit. The bootstrap intervals were removed, because they were too narrow for these differences. The reported run predates both changes.
+
 ## Running it
 
 ```bash

@@ -7,5 +7,5 @@ from pathlib import Path
 from src.config import ROOT
 
 CONFIG_PATH = Path(__file__).with_name("config.json")
-RESULTS = ROOT / "experiments/results/v2_2"
+RESULTS = ROOT / "experiments/results/v2_3"
 CONFIG = json.loads(CONFIG_PATH.read_text())

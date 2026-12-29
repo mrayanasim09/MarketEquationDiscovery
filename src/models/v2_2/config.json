@@ -1,11 +1,11 @@
 {
-  "version": "2.2",
+  "version": "2.3",
   "horizons": [1, 2, 4],
   "seeds": [42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61],
   "calibration_origins": ["2015Q1", "2016Q4"],
   "test_origins": ["2017Q1", "2025Q3"],
   "models": {
-    "classical": ["constant", "persistence", "arima", "var", "shrinkage_var", "ets", "dynamic_factor"],
+    "classical": ["constant", "seasonal", "persistence", "arima", "var", "shrinkage_var", "ets", "dynamic_factor"],
     "regression": ["ridge", "gradient_boosting"],
     "neural": ["mlp", "lstm", "tcn"],
     "graph": ["gcn", "temporal_graph"]
@@ -20,7 +20,6 @@
     "network": {"hidden_dim": 16, "epochs": 30, "learning_rate": 0.01}
   },
   "graph_variants": ["import_share", "export_share", "undirected", "log_trade", "top_k_incoming", "degree_preserving_random", "uniform", "identity_no_trade"],
-  "comparators": ["constant", "arima", "ets", "dynamic_factor", "ridge", "gradient_boosting", "lstm", "tcn"],
-  "bootstrap": {"block_length": 4, "draws": 2000},
+  "comparators": ["constant", "seasonal", "arima", "ets", "dynamic_factor", "ridge", "gradient_boosting", "lstm", "tcn"],
   "false_discovery_rate": 0.05
 }

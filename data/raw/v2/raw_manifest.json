@@ -21,6 +21,249 @@
       "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
     },
     {
+      "source_identifier": "eurostat_comext_total_exports_at_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=AT&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:24:55.728189+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "911c25da033daf9c379298b2c2733a3b13082f7d35e1af3fd06fc7c649d7fcd9",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_at_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_be_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=BE&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:24:59.245946+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "9f78d5c328bbd84ae38714231b5561b6a967360c59ffc68bf8a6904fc905be94",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_be_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_bg_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=BG&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:24:55.267991+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "5ffc3ee4f2c564da1e119ad628ef01be9b4bbd32035b126ad70d5daa140b30b2",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_bg_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_cy_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=CY&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:25:03.065387+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "00cee38714708dad0a6ae05d26a214dfe9f087018be4c636842a039ac6c75ce3",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_cy_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_cz_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=CZ&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:25:10.772485+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "bf0c1dd8b2b89b78f8f79a22723578e1cb85656f50e207cbc0b5ef1f305d602b",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_cz_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_de_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=DE&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:25:29.013219+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "dc79b9878f113d614058432feab102b8e60f2cc39af16b7a11fd32e34658068b",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_de_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_dk_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=DK&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:25:14.489905+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "2a5d4a145bc20b76e8f9fa2f9fe93abdaf7a7400f41ef3b823a0ae15074eb4ed",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_dk_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_ee_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=EE&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:25:10.896555+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "5b40e6b389a47f26cf44e55615e0cc075f612550f08192cb06b67b80632f9bfa",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_ee_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_es_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&partner=AT&partner=BE&partner=BG&partner=HR&partner=CY&partner=CZ&partner=DK&partner=EE&partner=FI&partner=FR&partner=DE&partner=HU&partner=IE&partner=IT&partner=LV&partner=LT&partner=LU&partner=MT&partner=NL&partner=GR&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:24:40.135655+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "f0398b7f9a204b93c16a54c3a1e44da7737487c988cab667ab6e9d32a67ad541",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_es_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_fi_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=FI&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:25:20.235898+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "8b113e0ed75bbd18fdcd93dbd0e76295b5c8f74156d401c8558d2dc5b3daef35",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_fi_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_fr_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=FR&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:25:29.259898+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "353f41f712631f96bf50fc954a79d56e961411ace518debf3a6b7980d8ab98fc",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_fr_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_gr_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=GR&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:25:54.018461+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "9b4f42e38691a675c085634c7a37dc6656b7a00b0d7fe1e5835b2fa2c59924fd",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_gr_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_hr_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=HR&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:25:03.420623+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "86c5ac45d24f19d467f4d37053b76c883f1ff566a6a42aeaa8492b01f3bb1bdf",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_hr_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_hu_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=HU&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:25:30.067050+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "15746efe5d84ae8b1da6b8a3e209bc270c409177e61aeda36f34acae3a83f07b",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_hu_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_ie_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=IE&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:25:37.735969+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "43667323cd66b05ccfdb20d72282dbee1ca87aa5b2e1463e83a2977b242c2053",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_ie_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_it_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=IT&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:25:40.814584+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "9d9ebba7b83c264daafa1ae2e399c9bde5f420eb56a221ebb17c442f2eb84c12",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_it_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_lt_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=LT&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:25:45.502102+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "2903646a7dd84864d4a9ab6c5cba9c1c51adbdddfa8d7cd0cd1f1e551d5d1064",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_lt_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_lu_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=LU&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:25:45.003058+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "4f9715792ed779242eb0f3415724671ec960cd3a2e33f913df7f70b8f727fa16",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_lu_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_lv_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=LV&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:25:37.604248+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "0cafefb7078b5caa0983e92009c0550d18857c88fab80c1dab87ecefd99c3cfc",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_lv_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_mt_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=MT&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:25:46.834493+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "dcbdec9a5ee87e8fccd33626f2224099bbaed7469b9663ba0ac7af15079a2adf",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_mt_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_nl_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=NL&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:26:00.111599+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "ac95feccb4dcb72b91eb3ce085e0a33c2a55edcdf9c5be968fd5b925bc89f2c4",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_nl_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_pl_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=PL&partner=ES&partner=PT&partner=RO&partner=SK&partner=SI&partner=SE&partner=AT&partner=BE&partner=BG&partner=HR&partner=CY&partner=CZ&partner=DK&partner=EE&partner=FI&partner=FR&partner=DE&partner=HU&partner=IE&partner=IT&partner=LV&partner=LT&partner=LU&partner=MT&partner=NL&partner=GR&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:24:40.934676+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "40e69acca402c8a9145228d6849879ec3d8849aa57ea908d18abb5ce7a54d6dc",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_pl_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_pt_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=PT&partner=ES&partner=PL&partner=RO&partner=SK&partner=SI&partner=SE&partner=AT&partner=BE&partner=BG&partner=HR&partner=CY&partner=CZ&partner=DK&partner=EE&partner=FI&partner=FR&partner=DE&partner=HU&partner=IE&partner=IT&partner=LV&partner=LT&partner=LU&partner=MT&partner=NL&partner=GR&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:24:41.976306+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "875065f7226311e3533101f5a85f4bea35de0eed8e58d9de1e080511c66d6976",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_pt_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_ro_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=RO&partner=ES&partner=PL&partner=PT&partner=SK&partner=SI&partner=SE&partner=AT&partner=BE&partner=BG&partner=HR&partner=CY&partner=CZ&partner=DK&partner=EE&partner=FI&partner=FR&partner=DE&partner=HU&partner=IE&partner=IT&partner=LV&partner=LT&partner=LU&partner=MT&partner=NL&partner=GR&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:24:43.383249+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "9179396bcb3f49bc668451ebc1cfc4407ceb90c36fa3d29579852d4442d2ca11",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_ro_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_se_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=SE&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SI&partner=AT&partner=BE&partner=BG&partner=HR&partner=CY&partner=CZ&partner=DK&partner=EE&partner=FI&partner=FR&partner=DE&partner=HU&partner=IE&partner=IT&partner=LV&partner=LT&partner=LU&partner=MT&partner=NL&partner=GR&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:24:46.702874+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "6606e4c2ed0d2f9385e02435098bafe4783020a76797a5b0c91ec2fdfd058038",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_se_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_si_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=SI&partner=ES&partner=PL&partner=PT&partner=RO&partner=SK&partner=SE&partner=AT&partner=BE&partner=BG&partner=HR&partner=CY&partner=CZ&partner=DK&partner=EE&partner=FI&partner=FR&partner=DE&partner=HU&partner=IE&partner=IT&partner=LV&partner=LT&partner=LU&partner=MT&partner=NL&partner=GR&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:24:45.396293+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "bcb7c59539ba98250bbbaa15e429cdcbd73878a4a4d81c6e8ab1614d5bce9852",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_si_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
+      "source_identifier": "eurostat_comext_total_exports_sk_2010_2025_2026_12_16",
+      "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=SK&partner=ES&partner=PL&partner=PT&partner=RO&partner=SI&partner=SE&partner=AT&partner=BE&partner=BG&partner=HR&partner=CY&partner=CZ&partner=DK&partner=EE&partner=FI&partner=FR&partner=DE&partner=HU&partner=IE&partner=IT&partner=LV&partner=LT&partner=LU&partner=MT&partner=NL&partner=GR&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+      "retrieved_at": "2026-12-29T17:24:44.190284+00:00",
+      "source_release_date": "2026-12-16",
+      "sha256": "db0b5e6e6b9566e76d42b60c16e553c460a1686721d791fd27de8a6793906c27",
+      "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_sk_2010_2025_2026_12_16.json",
+      "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice"
+    },
+    {
       "source_identifier": "eurostat_hicp_midx_cp00_i15_2010_2019_2026_02_06",
       "source_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_midx?geo=AT&geo=BE&geo=BG&geo=HR&geo=CY&geo=CZ&geo=DK&geo=EE&geo=FI&geo=FR&geo=DE&geo=GR&geo=HU&geo=IE&geo=IT&geo=LV&geo=LT&geo=LU&geo=MT&geo=NL&geo=PL&geo=PT&geo=RO&geo=SK&geo=SI&geo=ES&geo=SE&unit=I15&coicop=CP00&sinceTimePeriod=2010-01&untilTimePeriod=2019-12",
       "retrieved_at": "2026-07-18T13:36:09.327867+00:00",

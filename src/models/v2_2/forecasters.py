@@ -24,6 +24,8 @@ from src.models.v2_2.panel import Panel
 
 LOG = logging.getLogger(__name__)
 LOOKBACK = 4
+SEASONAL = ("all years", "last five years", "scaled to 2% a year")  # the benchmark uses the first; robustness.py uses all three
+MAX_ITERATIONS = 1000  # the statsmodels default of 50 is too few for the dynamic factor model
 PARAMETERS = CONFIG["parameters"]
 GROUP = {name: group for group, names in CONFIG["models"].items() for name in names}
 
@@ -109,13 +111,37 @@ def shrinkage_var_forecast(history: np.ndarray, steps: int, penalty: float) -> n
     return state
 
 
+def seasonal_forecast(index: np.ndarray, h: int, t: int, version: str = SEASONAL[0]) -> np.ndarray:
+    """Year-over-year inflation in t+h: known price changes, then each country's average change for that season."""
+    log = np.log(index[:t])
+    quarters = np.arange(1, t)
+    changes = np.diff(log, axis=0)
+    if version == "last five years":
+        quarters, changes = quarters[-20:], changes[-20:]
+    season = np.stack([changes[quarters % 4 == k].mean(axis=0) for k in range(4)])
+    if version == "scaled to 2% a year":
+        season += (np.log(1.02) - season.sum(axis=0)) / 4
+    for q in range(t, t + h + 1):
+        log = np.vstack([log, log[-1] + season[q % 4]])
+    return 100 * (np.exp(log[t + h] - log[t + h - 4]) - 1)
+
+
+def _finished(fit):
+    """statsmodels only warns when the optimiser stops early; here that counts as a failed fit."""
+    if not fit.mle_retvals["converged"]:
+        raise RuntimeError("the fit stopped before it converged")
+    return fit
+
+
 def _arima(series: np.ndarray, steps: int) -> float:
-    fits = [ARIMA(series, order=(p, 0, 0)).fit() for p in range(1, PARAMETERS["arima"]["max_lags"] + 1)]
-    return float(min(fits, key=lambda fit: fit.aic).forecast(steps)[-1])
+    fits = [ARIMA(series, order=(p, 0, 0)).fit(method_kwargs={"maxiter": MAX_ITERATIONS}) for p in range(1, PARAMETERS["arima"]["max_lags"] + 1)]
+    finished = [fit for fit in fits if fit.mle_retvals["converged"]]  # none left raises, which counts as a failed fit
+    return float(min(finished, key=lambda fit: fit.aic).forecast(steps)[-1])
 
 
 def _ets(series: np.ndarray, steps: int) -> float:
-    return float(ETSModel(series, error="add", trend=None, seasonal=None).fit(disp=False).forecast(steps)[-1])
+    fit = ETSModel(series, error="add", trend=None, seasonal=None).fit(disp=False, maxiter=MAX_ITERATIONS)
+    return float(_finished(fit).forecast(steps)[-1])
 
 
 def _dynamic_factor(history: np.ndarray, steps: int) -> np.ndarray:
@@ -125,7 +151,7 @@ def _dynamic_factor(history: np.ndarray, steps: int) -> np.ndarray:
     # Default starting values can be non-stationary, which makes the constrained fit refuse to start.
     start = np.array(DynamicFactor(series, enforce_stationarity=False, **options).start_params)
     start[-1] = np.clip(start[-1], -0.95, 0.95)  # the last parameter is the factor's autoregression
-    fit = DynamicFactor(series, **options).fit(start_params=start, disp=False)
+    fit = _finished(DynamicFactor(series, **options).fit(start_params=start, disp=False, maxiter=MAX_ITERATIONS))
     return mean + scale * np.asarray(fit.forecast(steps))[-1]
 
 
@@ -162,10 +188,10 @@ def _classical(name: str, history: np.ndarray, steps: int) -> tuple[np.ndarray, 
     return (last.copy(), ~failed) if value is None else (value, failed)
 
 
-def _fit_graph(model: nn.Module, x: np.ndarray, graph: np.ndarray, y: np.ndarray) -> nn.Module:
+def _fit_graph(model: nn.Module, x: np.ndarray, graph: np.ndarray, y: np.ndarray, steps: int) -> nn.Module:
     tensors = [torch.tensor(item, dtype=torch.float32) for item in (x, graph, y)]
     optimizer = torch.optim.Adam(model.parameters(), lr=PARAMETERS["network"]["learning_rate"])
-    for _ in range(PARAMETERS["network"]["epochs"]):
+    for _ in range(steps):
         optimizer.zero_grad()
         torch.mean((model(*tensors[:2]) - tensors[2]) ** 2).backward()
         optimizer.step()
@@ -178,12 +204,15 @@ def _predict(model: nn.Module, *inputs: np.ndarray) -> np.ndarray:
 
 
 def forecast(name: str, panel: Panel, horizon: int, t: int, seed: int | None = None, variant: str = "none",
-             train_panel: Panel | None = None) -> tuple[np.ndarray, np.ndarray]:
+             train_panel: Panel | None = None, scale_target: bool = False, steps: int | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Return one forecast per country and a flag for forecasts that fell back to persistence.
 
     train_panel lets a test change the inputs at t without changing the training rows.
+    scale_target and steps change how the graph models are trained; only robustness.py sets them.
     """
     group = GROUP[name]
+    if name == "seasonal":
+        return seasonal_forecast(panel.prices, horizon, t), np.zeros(len(panel.countries), dtype=bool)
     if group == "classical":
         history = panel.cpi[:t]
         return _classical(name, history[np.isfinite(history).all(axis=1)], horizon + 1)
@@ -220,5 +249,7 @@ def forecast(name: str, panel: Panel, horizon: int, t: int, seed: int | None = N
         return np.stack([build(source.trade[q], variant, np.random.default_rng([seed, q])) for q in range(origin - LOOKBACK, origin)])
 
     graph, graph_new = np.stack([graphs(train_panel, s) for s in origins]), graphs(panel, t)[None]
-    network = _fit_graph({"gcn": GCN, "temporal_graph": TemporalGraph}[name](2, hidden), x, graph, y)
-    return _predict(network, x_new, graph_new)[0], no_fallback
+    centre, scale = (y.mean(), y.std()) if scale_target else (0.0, 1.0)
+    network = {"gcn": GCN, "temporal_graph": TemporalGraph}[name](2, hidden)
+    _fit_graph(network, x, graph, (y - centre) / scale, steps or PARAMETERS["network"]["epochs"])
+    return centre + scale * _predict(network, x_new, graph_new)[0], no_fallback
