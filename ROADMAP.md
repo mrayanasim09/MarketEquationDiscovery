@@ -9,6 +9,6 @@
 
 ## Next
 
-- Test a single hypothesis about import partners on monthly data from 1999 to 2009, which no model here has used. The test will be published before it is run.
+- Test a single hypothesis about import partners on monthly data from 1999 to 2009, which no model here has used. This is on hold: in simulations the current design often ends without a clear answer. The test will be published before it is run.
 - Add a global VAR and a VAR with a Minnesota prior as comparators.
 - Repeat the benchmark with inflation data as first published, where it is available.

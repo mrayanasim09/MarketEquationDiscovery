@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The paper reports the v2.2 results, with new tables, figures and conclusions. `src/models/paper_figures.py` replaces `generate_v2_1_manuscript.py`.
 - `src/models/paper_tables.py`, which writes the paper's tables from the result files, and `paper/build.py`, which builds the LaTeX, PDF and Word copies.
 - Tests for the graphs, data transformation, paper tables and corrected benchmark. GitHub Actions now runs them.
+- `src/retest`: a draft of the test on 1999-2009 data and a simulation of how often it would detect an effect. Neither has used that data.
 
 ### Fixed
 - Trade graphs keep each country's own inflation. In the saved v2.1 results, six of the seven gave it almost no weight.
