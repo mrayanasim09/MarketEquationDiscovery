@@ -1,4 +1,4 @@
-"""Draw the paper's figures into paper/figures/ from the v2.2 results."""
+"""Draw the paper's figures into paper/figures/ from the benchmark results."""
 from __future__ import annotations
 
 import matplotlib
@@ -12,12 +12,12 @@ from src.models.paper_tables import (
     GRAPH_MODELS,
     HORIZONS,
     NAMES,
-    interval,
     load_panel_table,
     with_no_trade_graph,
 )
-from src.models.v2_2.config import CONFIG, RESULTS
-from src.models.v2_2.evaluate import CONTROL
+from src.models.results import BENCHMARK, FORECAST_COLUMNS, load
+from src.models.v2_2.config import CONFIG
+from src.models.v2_2.evaluate import CONTROL, interval, origin_losses
 
 FIGURES = ROOT / "paper/figures"
 COLORS = {"gcn": "#257de0", "temporal_graph": "#f47230"}
@@ -53,12 +53,11 @@ def graph_differences(tests: pd.DataFrame) -> None:
 
 def gap_over_time(forecasts: pd.DataFrame, panel: pd.DataFrame) -> None:
     """Inflation known at each origin, and the import-share graph's extra error at h = 1."""
-    part = forecasts[(forecasts.horizon == 1) & forecasts.model.isin(GRAPH_MODELS)]
-    loss = (part["mean"] - part.actual).abs().groupby([part.model, part.graph_variant, part.forecast_origin]).mean()
+    loss = origin_losses(forecasts[(forecasts.horizon == 1) & forecasts.model.isin(GRAPH_MODELS)], ["model"])
     average = panel.groupby("quarter").cpi_yoy.mean().shift(1)  # quarter t-1 is the last one known at origin t
     figure, (top, bottom) = plt.subplots(2, 1, figsize=(9, 5.5), sharex=True, height_ratios=(1, 1.6))
     for model in GRAPH_MODELS:
-        gap = loss[(model, "import_share")] - loss[(model, CONTROL)]
+        gap = loss[(model, 1, "import_share")] - loss[(model, 1, CONTROL)]
         bottom.plot(gap.index, gap, color=COLORS[model], linewidth=2, label=NAMES[model])
     top.plot(gap.index, average.loc[gap.index], color=INK, linewidth=2)
     top.set_ylabel("Inflation in t-1 (%)")
@@ -71,8 +70,8 @@ def gap_over_time(forecasts: pd.DataFrame, panel: pd.DataFrame) -> None:
 
 
 def model_errors(metrics: pd.DataFrame) -> None:
-    """MAE by model; lines show the range over seeds."""
-    mae = with_no_trade_graph(metrics[metrics.metric == "mae"])
+    """MAE by model; lines show the range over seeds. The VAR explodes at one origin and is left out."""
+    mae = with_no_trade_graph(metrics[(metrics.metric == "mae") & (metrics.model != "var")])
     figure, axes = plt.subplots(1, len(HORIZONS), figsize=(11, 4.6))
     for axis, horizon in zip(axes, HORIZONS, strict=True):
         part = mae[mae.horizon == horizon].groupby("model").value.agg(["mean", "min", "max"]).sort_values("mean", ascending=False)
@@ -100,8 +99,7 @@ def interval_coverage(metrics: pd.DataFrame) -> None:
 
 
 def main() -> None:
-    forecasts = pd.read_parquet(RESULTS / "forecasts.parquet", columns=["model", "graph_variant", "horizon", "forecast_origin", "mean", "actual"])
-    metrics, tests = pd.read_parquet(RESULTS / "metrics.parquet"), pd.read_parquet(RESULTS / "tests.parquet")
+    forecasts, metrics, tests = load(BENCHMARK, "forecasts", FORECAST_COLUMNS), load(BENCHMARK, "metrics"), load(BENCHMARK, "tests")
     FIGURES.mkdir(exist_ok=True)
     with plt.rc_context(STYLE):
         graph_differences(tests)

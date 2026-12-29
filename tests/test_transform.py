@@ -39,10 +39,10 @@ def test_a_quarter_counts_only_with_all_three_months(tmp_path, monkeypatch):
         for name, value in vars(module).copy().items():
             if name.endswith("_FILE"):
                 monkeypatch.setattr(module, name, tmp_path / value.name)
-        monkeypatch.setattr(module, "TRADE_RAW", tmp_path / "trade.csv")
+        monkeypatch.setattr(module, "TRADE_FILE", tmp_path / "trade.csv")
         monkeypatch.setattr(module, "require_validated_raw", lambda: None)
         monkeypatch.setattr(module, "ensure_output_dir", lambda: None)
-    monkeypatch.setattr(aggregate_quarterly, "MACRO_RAW", tmp_path / "prices.csv")
+    monkeypatch.setattr(aggregate_quarterly, "MACRO_FILE", tmp_path / "prices.csv")
 
     aggregate_quarterly.main()
     index = pd.read_csv(tmp_path / "quarterly_hicp_panel.csv").set_index(["entity_id", "quarter"]).hicp_all_items_quarterly_average

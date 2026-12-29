@@ -1,6 +1,6 @@
 # Data
 
-The panel covers 20 EU countries: AUT, BEL, BGR, CYP, CZE, DEU, DNK, EST, FIN, FRA, GRC, HRV, HUN, IRL, ITA, LTU, LUX, LVA, MLT and NLD.
+The panel covers all 27 EU countries: AUT, BEL, BGR, CYP, CZE, DEU, DNK, ESP, EST, FIN, FRA, GRC, HRV, HUN, IRL, ITA, LTU, LUX, LVA, MLT, NLD, POL, PRT, ROU, SVK, SVN and SWE.
 
 ## Sources
 
@@ -9,7 +9,7 @@ The panel covers 20 EU countries: AUT, BEL, BGR, CYP, CZE, DEU, DNK, EST, FIN, F
 | Eurostat HICP | Monthly index for all items (CP00) and for electricity, gas and other fuels (CP045) |
 | Eurostat Comext | Monthly bilateral goods exports in euros |
 
-Both are revised data, not the figures available at each forecast date.
+Both are revised data, not the figures available at each forecast date. Trade among the first 20 countries in alphabetical order comes from the July 2026 Comext release, and trade with ESP, POL, PRT, ROU, SVK, SVN and SWE from the December 2026 release.
 
 ## Processing
 

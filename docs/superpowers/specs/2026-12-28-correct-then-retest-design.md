@@ -182,7 +182,7 @@ If the result is "supported", the core-inflation check in B8 decides how it is d
 ### B6. Steps before the freeze
 
 1. Search the literature on trade and inflation spillovers. Done in part: Altansukh et al. (2017) does not answer the question. See `docs/literature_trade_spillovers.md`.
-2. Download 2010-2025 trade data for the seven missing countries, and core HICP for all 27. Done with `src/retest/download.py`, which refuses earlier dates until the freeze. The files are in `data/raw/retest`, which git ignores.
+2. Download 2010-2025 trade data for the seven missing countries, and core HICP for all 27. Done with `src/retest/download.py`, which refuses earlier dates until the freeze. On 2026-12-30 the script was extended to request all 702 country pairs and the all-items index, because the frozen test needs both before 2010 and the first version would have counted trade among the other 20 countries as zero. The files are in `data/raw/retest`, which git ignores.
 3. Re-estimate on 2010-2025 with 23 countries, and repeat the simulation with real trade data. Done.
 4. If the chance of detecting a 0.30 effect is below 80%, bring that to the author before freezing. It is 60% to 88%, and the author chose to hold the test.
 5. Read Eurostat's notes on pre-2010 HICP method changes, such as the treatment of seasonal sales prices.

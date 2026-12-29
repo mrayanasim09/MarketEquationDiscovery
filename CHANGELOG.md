@@ -9,13 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Protocol v2.3 and trade data for all 27 EU countries. The first 20 had been cut off alphabetically.
 - A seasonal mean forecast as a benchmark model and comparator.
-- Corrected benchmark in `src/models/v2_2`. The full run is from commit `5c5be77`.
-- The paper reports the v2.2 results, with new tables, figures and conclusions. `src/models/paper_figures.py` replaces `generate_v2_1_manuscript.py`.
+- Code and protocol for a Minnesota BVAR, a global VAR and networks tuned on past data only (`src/models/v2_2/extensions.py`).
+- One module for paired forecast tests (`src/models/v2_2/evaluate.py`), which now saves fixed-smoothing p-values, and one for saved runs (`src/models/results.py`), which checks file hashes and refuses runs made with other data.
+- The manifests of the runs behind the paper are in the repo.
+- Corrected benchmark in `src/models/v2_2`. The 20-country run (v2.2) is from commit `5c5be77` and the 27-country run (v2.3) from `e2d697c`.
+- The paper reports the v2.3 results, with new tables, figures and conclusions, and Tables 9 and 10 on other training settings and linear models. `src/models/paper_figures.py` replaces `generate_v2_1_manuscript.py`.
 - `src/models/paper_tables.py`, which writes the paper's tables from the result files, and `paper/build.py`, which builds the LaTeX, PDF and Word copies.
 - Tests for the graphs, data transformation, paper tables and corrected benchmark. GitHub Actions now runs them.
 - `src/retest`: a draft of the test on 1999-2009 data and a simulation of how often it would detect an effect. Neither has used that data.
 
 ### Fixed
+- The retest download asked for 322 of the 702 country pairs and no all-items prices. Trade between the other 20 countries would have counted as zero.
+- The robustness files record the commit and data behind them, and an old file is no longer reused silently.
+- A mistyped release date is refused before the download. It used to leave a file that blocked the next attempt.
+- `requirements.txt` pins the pandas version that produced the results (3.0.3).
+- `graph_manifest.json` no longer contains paths on the author's computer, and a failed LaTeX build prints its error.
 - The country list stops with an error if a country has inflation or trade data but not both. It used to drop the country silently.
 - The Diebold-Mariano variance divides autocovariances by n, the standard formula.
 - Trade graphs keep each country's own inflation. In the saved v2.1 results, six of the seven gave it almost no weight.
@@ -35,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `paper/build.py` takes the PDF's author details from `manuscript.md`.
 
 ### Removed
+- The query address repeated on every row of the raw tables, which made the trade table 92 MB. It is in `raw_manifest.json`. The files that the models read did not change.
+- Exact copies of the cover letter, LaTeX file, PDF and reproducibility guide, a trade edge table that no code read, and the second download script.
 - `create_splits.py`, `transform/validate.py` and the four files they wrote, which the benchmark never read; `analyze_v2_1_results.py`; the bootstrap intervals; `environment.yml` and `seaborn`.
 - Four citations that could not be found in Crossref or by web search.
 - The old v2 engine, scripts that patched the paper by hand, the unused IMF and Comtrade scripts, and `networkx`.

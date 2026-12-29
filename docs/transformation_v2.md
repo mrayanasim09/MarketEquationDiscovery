@@ -40,7 +40,7 @@ The CP045 definition must be retained downstream; it is not relabeled as a gener
 
 ## Directed trade graphs
 
-The graph node set is the verified macro–trade intersection of 20 countries in `countries.json`. For directed edge `i -> j` in quarter `q`:
+The graph node set is the verified macro–trade intersection of 27 countries in `countries.json`. For directed edge `i -> j` in quarter `q`:
 
 ```text
 trade_eur(i, j, q) = sum(monthly Comext export VALUE_IN_EUROS from i to j)
@@ -50,12 +50,11 @@ The sum is calculated only when all three monthly directed exports are observed.
 
 Outputs:
 
-- `quarterly_trade_edges_directed.csv`: complete and incomplete source pair-quarter records, monthly-count and provenance fields included;
 - `adjacency_directed_trade_eur.npy`: raw directed quarterly euro weights;
 - `adjacency_directed_observed_mask.npy`: boolean indicator that distinguishes observed edges from unobserved pair-quarters;
 - `graph_manifest.json`: node order, graph definition, and missing-edge counts.
 
-`trade_log1p` is included in the edge table as a transparent alternative scale. No adjacency normalization occurs in the transformation layer. Directed/undirected conversion, self-loops, and normalization are pre-specified model-variant choices for the later benchmark/ablation milestone.
+No adjacency normalization occurs in the transformation layer. Directed/undirected conversion, self-loops, and normalization are pre-specified model-variant choices for the later benchmark/ablation milestone.
 
 ## Forecast timing and leakage prevention
 
@@ -76,7 +75,6 @@ data/processed/v2/
 ├── countries.json
 ├── quarterly_hicp_panel.csv
 ├── quarterly_feature_panel.csv
-├── quarterly_trade_edges_directed.csv
 ├── adjacency_directed_trade_eur.npy
 ├── adjacency_directed_observed_mask.npy
 ├── quarters.json
@@ -85,6 +83,6 @@ data/processed/v2/
 
 ## Limitations to retain in later analysis
 
-- The panel is regional: 20 European economies, not a global system.
+- The panel is regional: 27 European economies, not a global system.
 - Eurostat responses are archived current-release snapshots; they do not recreate historical data vintages.
 - The graph is directed exports in current euros; it is not a measure of imports, total bilateral trade, or causal exposure.

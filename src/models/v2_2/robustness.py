@@ -6,31 +6,29 @@ model gains from trade links, and how a simple seasonal forecast compares.
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import pandas as pd
-import torch
 
-from src.config import ROOT
+from src.models.results import ROBUSTNESS, Run
 from src.models.v2_2.config import CONFIG
 from src.models.v2_2.forecasters import (
     SEASONAL,
+    Training,
     forecast,
     seasonal_forecast,
     training_origins,
 )
 from src.models.v2_2.graphs import build
 from src.models.v2_2.panel import Panel, load_panel
-from src.models.v2_2.run import task_list
+from src.models.v2_2.run import over_origins, require_complete, task_list
 
-FOLDER = ROOT / "experiments/results/v2_3_robustness"
 GRAPHS = ("identity_no_trade", "import_share", "uniform")
-SETTINGS = {"scaled target": (True, 30), "100 steps": (False, 100), "scaled target, 100 steps": (True, 100)}
+SETTINGS = {"scaled target": Training(scale_target=True), "100 steps": Training(steps=100), "scaled target, 100 steps": Training(steps=100, scale_target=True)}
 LINEAR = [(slopes, lags, energy) for slopes in ("pooled", "country intercepts", "by country") for lags in (1, 2) for energy in (False, True)]
 
 
-def _rows(panel: Panel, h: int, t: int, mean: np.ndarray, **labels) -> pd.DataFrame:
+def rows(panel: Panel, h: int, t: int, mean: np.ndarray, **labels) -> pd.DataFrame:
     return pd.DataFrame({**labels, "horizon": h, "forecast_origin": str(panel.quarters[t]), "country": panel.countries,
                          "mean": mean, "actual": panel.cpi[t + h]})
 
@@ -38,11 +36,10 @@ def _rows(panel: Panel, h: int, t: int, mean: np.ndarray, **labels) -> pd.DataFr
 def retrain(job: tuple[str, int]) -> pd.DataFrame:
     """Both graph models under one training setting and seed."""
     setting, seed = job
-    torch.set_num_threads(1)
-    panel, (scale, steps) = load_panel(), SETTINGS[setting]
+    panel = load_panel()
     return pd.concat([
-        _rows(panel, h, t, forecast(model, panel, h, t, seed=seed, variant=graph, scale_target=scale, steps=steps)[0],
-              setting=setting, model=model, graph_variant=graph, seed=seed)
+        rows(panel, h, t, forecast(model, panel, h, t, seed=seed, variant=graph, training=SETTINGS[setting])[0],
+              setting=setting, model=model, graph_variant=graph, seed=str(seed))
         for h, t in task_list(panel) for model in CONFIG["models"]["graph"] for graph in GRAPHS
     ])
 
@@ -70,24 +67,24 @@ def linear_forecast(panel: Panel, h: int, t: int, graph: str, slopes: str, lags:
 def simple_models(panel: Panel) -> pd.DataFrame:
     frames = []
     for h, t in task_list(panel):
-        frames += [_rows(panel, h, t, seasonal_forecast(panel.prices, h, t, version), model="seasonal", setting=version, graph_variant="none") for version in SEASONAL]
+        frames += [rows(panel, h, t, seasonal_forecast(panel.prices, h, t, version), model="seasonal", setting=version, graph_variant="none", seed="deterministic") for version in SEASONAL]
         for slopes, lags, energy in LINEAR:
             label = f"{slopes.capitalize()}, {lags} lag{'s' * (lags > 1)}{', energy' * energy}"
-            frames += [_rows(panel, h, t, linear_forecast(panel, h, t, graph, slopes, lags, energy), model="linear", setting=label, graph_variant=graph) for graph in GRAPHS]
-    return pd.concat(frames)
+            frames += [rows(panel, h, t, linear_forecast(panel, h, t, graph, slopes, lags, energy), model="linear", setting=label, graph_variant=graph, seed="deterministic") for graph in GRAPHS]
+    return pd.concat(frames, ignore_index=True)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workers", type=int, default=8)
     args = parser.parse_args()
-    FOLDER.mkdir(parents=True, exist_ok=True)
-    simple, graph = FOLDER / "simple_forecasts.parquet", FOLDER / "graph_forecasts.parquet"
-    if not simple.exists():
-        simple_models(load_panel()).to_parquet(simple, index=False)
-    if not graph.exists():
-        with ProcessPoolExecutor(args.workers) as pool:
-            pd.concat(pool.map(retrain, [(setting, seed) for seed in CONFIG["seeds"] for setting in SETTINGS])).to_parquet(graph, index=False)
+    run, panel = Run(ROBUSTNESS), load_panel()
+    simple, jobs = simple_models(panel), [(setting, seed) for seed in CONFIG["seeds"] for setting in SETTINGS]
+    graph = pd.concat(over_origins(retrain, jobs, args.workers, run), ignore_index=True)
+    per_version = len(task_list(panel)) * len(panel.countries)
+    require_complete(simple, per_version * (len(SEASONAL) + len(LINEAR) * len(GRAPHS)))
+    require_complete(graph, per_version * len(jobs) * len(CONFIG["models"]["graph"]) * len(GRAPHS))
+    run.save({"simple_forecasts": simple, "graph_forecasts": graph}, seeds=CONFIG["seeds"])
 
 
 if __name__ == "__main__":

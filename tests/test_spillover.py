@@ -1,6 +1,8 @@
 """Checks for the retest script, on made-up data."""
 from __future__ import annotations
 
+from urllib.parse import parse_qsl, urlsplit
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -109,6 +111,13 @@ def test_data_before_2010_cannot_be_requested():
     with pytest.raises(SystemExit):
         queries("2009-12", "2025-12")
     assert all("sinceTimePeriod=2010-01" in url for url in queries("2010-01", "2025-12").values())
+
+
+def test_every_country_pair_and_both_price_series_are_requested():
+    asked = {name: parse_qsl(urlsplit(url).query) for name, url in queries("2010-01", "2025-12").items()}
+    pairs = {(reporter, partner) for terms in asked.values() for key, reporter in terms if key == "reporter" for other, partner in terms if other == "partner"}
+    assert len(pairs) == 27 * 26 and ("DE", "FR") in pairs
+    assert {value for terms in asked.values() for key, value in terms if key == "coicop"} == {"TOT_X_NRG_FOOD", "CP00"}
 
 
 def test_table_puts_each_value_with_its_own_codes():

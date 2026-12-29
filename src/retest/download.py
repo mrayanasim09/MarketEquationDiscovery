@@ -15,8 +15,8 @@ from src.ingestion.macro_ingest import EUROSTAT_TO_ISO3, ordered_categories
 
 FOLDER = DATA_RAW / "retest"
 API = "https://ec.europa.eu/eurostat/api"
-MISSING = ["ES", "PL", "PT", "RO", "SK", "SI", "SE"]  # their trade is not in data/raw/v2
-OTHERS = [code for code in EUROSTAT_TO_ISO3 if code not in (*MISSING, "EL", "GR")] + ["GR"]
+TRADE_CODES = [code for code in EUROSTAT_TO_ISO3 if code != "EL"]  # Comext writes Greece as GR, HICP as EL
+PRICES = {"core": ("TOT_X_NRG_FOOD", "HICP_CORE_INDEX"), "headline": ("CP00", "HICP_CP00_INDEX")}
 FIRST_ALLOWED = "2010-01"  # 1999-2009 stays closed until the test is frozen (design, B7)
 
 
@@ -32,10 +32,10 @@ def queries(first: str, last: str) -> dict[str, str]:
     goods = dict(freq="M", product="TOTAL", flow=2, indicators="VALUE_IN_EUROS")
     hicp = "dissemination/statistics/1.0/data/prc_hicp_midx"
     geo = [code for code in EUROSTAT_TO_ISO3 if code != "GR"]
-    result = {"core": query(hicp, first, last, geo=geo, unit="I15", coicop="TOT_X_NRG_FOOD")}
-    for reporter in MISSING + OTHERS:  # one exporter at a time, because Eurostat times out on more
-        partners = [c for c in (MISSING + OTHERS if reporter in MISSING else MISSING) if c != reporter]
-        result[f"trade_{reporter}"] = query(comext, first, last, reporter=reporter, partner=partners, **goods)
+    result = {name: query(hicp, first, last, geo=geo, unit="I15", coicop=code) for name, (code, _) in PRICES.items()}
+    for reporter in TRADE_CODES:  # one exporter at a time, because Eurostat times out on more
+        partners = [code for code in TRADE_CODES if code != reporter]
+        result[f"exports_{reporter}"] = query(comext, first, last, reporter=reporter, partner=partners, **goods)
     return result
 
 
@@ -66,17 +66,18 @@ def main() -> None:
 
     with ThreadPoolExecutor(3) as pool:
         tables, sources = zip(*pool.map(fetch, queries(args.first, args.last).items()))
-    core, trade = tables[0], pd.concat(tables[1:])
+    trade = pd.concat(tables[len(PRICES):])
     pd.DataFrame({
         "exporter": trade.reporter.map(EUROSTAT_TO_ISO3), "importer": trade.partner.map(EUROSTAT_TO_ISO3),
         "observation_period": trade.time, "trade_value": trade.value,
     }).to_csv(FOLDER / "trade.csv", index=False)
-    pd.DataFrame({
-        "entity_id": core.geo.map(EUROSTAT_TO_ISO3), "observation_date": core.time + "-01",
-        "variable": "HICP_CORE_INDEX", "value": core.value,
-    }).to_csv(FOLDER / "core_prices.csv", index=False)
+    for (name, (_, variable)), prices in zip(PRICES.items(), tables):
+        pd.DataFrame({
+            "entity_id": prices.geo.map(EUROSTAT_TO_ISO3), "observation_date": prices.time + "-01",
+            "variable": variable, "value": prices.value,
+        }).to_csv(FOLDER / f"{name}_prices.csv", index=False)
     (FOLDER / "sources.json").write_text(json.dumps(sources, indent=2) + "\n")
-    print(f"{len(trade):,} trade values and {len(core):,} core price values in {FOLDER}")
+    print(f"{len(trade):,} trade values and {sum(map(len, tables[:len(PRICES)])):,} price values in {FOLDER}")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Rebuild every copy of the paper from paper/manuscript.md.
+"""Rebuild the LaTeX, PDF and Word copies of the paper from paper/manuscript.md.
 
 Run from the repo root: .venv/bin/python paper/build.py
 Needs pandoc and xelatex. The LaTeX preamble is kept from paper/manuscript.tex.
@@ -15,7 +15,6 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 PAPER = ROOT / "paper"
-COPIES = {"manuscript.tex": ROOT / "main.tex", "manuscript.pdf": PAPER / "main.pdf"}
 
 
 def to_latex(markdown: str) -> str:
@@ -68,14 +67,14 @@ def main() -> None:
     tex.write_text(build_tex(source.read_text(), tex.read_text()))
     with tempfile.TemporaryDirectory() as folder:
         for _ in range(2):  # the second pass resolves references
-            subprocess.run(
+            latex = subprocess.run(
                 ["xelatex", "-interaction=nonstopmode", "-halt-on-error", f"-output-directory={folder}", str(tex)],
-                cwd=ROOT, check=True, stdout=subprocess.DEVNULL,
+                cwd=ROOT, stdout=subprocess.PIPE, text=True, errors="replace",
             )
+            if latex.returncode:
+                raise SystemExit(f"xelatex failed:\n{latex.stdout[-3000:]}")
         shutil.copy(Path(folder) / "manuscript.pdf", PAPER / "manuscript.pdf")
     subprocess.run(["pandoc", str(source), "-o", str(PAPER / "manuscript.docx")], cwd=ROOT, check=True)
-    for name, target in COPIES.items():
-        shutil.copy(PAPER / name, target)
 
 
 if __name__ == "__main__":

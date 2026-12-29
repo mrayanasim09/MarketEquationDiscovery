@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, replace
+from functools import lru_cache
 
 import numpy as np
 import pandas as pd
@@ -28,7 +29,9 @@ class Panel:
         return replace(self, cpi=self.cpi.copy(), energy=self.energy.copy(), trade=self.trade.copy(), prices=self.prices.copy())
 
 
+@lru_cache
 def load_panel() -> Panel:
+    """Read once per process. Copy it before changing it."""
     countries_file, quarters_file, features_file, trade_file = DATA_FILES
     countries, quarters = json.loads(countries_file.read_text()), json.loads(quarters_file.read_text())
     table = pd.read_csv(features_file)

@@ -1,14 +1,18 @@
 # Reading the result files
 
-The files are in `experiments/results/v2_2/`. They are attached to the [v2.2.0 release](https://github.com/mrayanasim09/MarketEquationDiscovery/releases/tag/v2.2.0) and are not in the repo itself. Every parquet file also has the columns `run_id`, `git_commit`, `dataset_version`, `configuration_id` and `execution_timestamp`.
+The files are in `experiments/results/v2_3/`. They are attached to the [v2.3.0 release](https://github.com/mrayanasim09/MarketEquationDiscovery/releases/tag/v2.3.0) and are not in the repo itself. Every parquet file also has the columns `run_id`, `git_commit`, `dataset_version`, `configuration_id` and `execution_timestamp`.
 
 | File | Rows | One row per |
 |---|---:|---|
-| `forecasts.parquet` | 785,780 | country, origin, horizon, model, graph and seed |
-| `calibration_forecasts.parquet` | 132,260 | the same, for the 2015 and 2016 origins that set the interval widths |
-| `metrics.parquet` | 9,336 | model, graph, seed, horizon and metric |
-| `tests.parquet` | 462 | GNN, graph, horizon and comparator |
+| `forecasts.parquet` | 1,063,530 | country, origin, horizon, model, graph and seed |
+| `calibration_forecasts.parquet` | 179,010 | the same, for the 2015 and 2016 origins that set the interval widths |
+| `metrics.parquet` | 9,360 | model, graph, seed, horizon and metric |
+| `tests.parquet` | 510 | GNN, graph, horizon and comparator |
 | `manifest.json` | | run settings, package versions, interval widths and file hashes |
+
+`experiments/results/v2_3_robustness/` holds the extra checks: `graph_forecasts.parquet` (981,720 rows, retrained networks) and `simple_forecasts.parquet` (106,353 rows, linear and seasonal models). Their `setting` column names the version.
+
+`experiments/results/v2_3_extensions/` holds the Minnesota BVAR (`bvar`), the global VAR (`gvar`) and the tuned networks (`gcn_tuned`, `temporal_graph_tuned`): `forecasts.parquet`, whose `setting` column gives the settings chosen at that origin, and `tests.parquet`.
 
 - **Forecasts:** `mean`, `lower_80`, `upper_80`, `lower_95`, `upper_95`, `actual`, `forecast_origin`, `target_quarter` and `fallback`, which marks persistence forecasts used after a failed fit.
 - **Metrics:** `metric` is one of `mae`, `rmse`, `smape`, `crps`, `interval_coverage_80`, `interval_coverage_95`, `interval_width_80` or `interval_width_95`. The number is in `value`.
@@ -19,7 +23,7 @@ The files are in `experiments/results/v2_2/`. They are attached to the [v2.2.0 r
 ```python
 import pandas as pd
 
-metrics = pd.read_parquet("experiments/results/v2_2/metrics.parquet")
+metrics = pd.read_parquet("experiments/results/v2_3/metrics.parquet")
 mae = metrics[metrics.metric == "mae"]
 print(mae.groupby(["model", "graph_variant", "horizon"])["value"].mean().unstack())
 ```

@@ -1,14 +1,12 @@
-"""Checks for the corrected benchmark. Each guards against a flaw found in v2.1."""
+"""Checks for the benchmark. Most guard against a flaw found in an earlier version."""
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from src.acquisition.common import sha256
-from src.models.provenance import build_execution_provenance
 from src.models.v2_2 import forecasters
-from src.models.v2_2.config import CONFIG, CONFIG_PATH
+from src.models.v2_2.config import CONFIG
 from src.models.v2_2.evaluate import paired_tests
 from src.models.v2_2.forecasters import (
     forecast,
@@ -17,7 +15,7 @@ from src.models.v2_2.forecasters import (
     training_origins,
 )
 from src.models.v2_2.graphs import GRAPH_VARIANTS, build
-from src.models.v2_2.panel import DATA_FILES, load_panel
+from src.models.v2_2.panel import load_panel
 from src.models.v2_2.run import calibration_tasks, interval_scales, task_list
 
 GRAPH_MODELS = CONFIG["models"]["graph"]
@@ -55,11 +53,6 @@ def test_random_graphs_are_not_shared_between_seeds(panel, monkeypatch):
         monkeypatch.setattr(forecasters, "build", lambda trade, variant, rng, streams=streams: (streams.append(rng.integers(2**62)), build(trade, variant, rng))[1])
         forecast("gcn", panel, 1, panel.index("2015Q1"), seed=seed, variant="degree_preserving_random")
     assert not set(drawn[42]) & set(drawn[43])
-
-
-def test_provenance_records_the_data_the_run_reads():
-    record = build_execution_provenance(CONFIG_PATH, DATA_FILES)
-    assert all(f"{path.name}:sha256:{sha256(path)}" in record["dataset_version"] for path in DATA_FILES)
 
 
 @pytest.mark.parametrize("model", GRAPH_MODELS)

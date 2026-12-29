@@ -1,11 +1,4 @@
-"""Error measures and origin-level tests for the benchmark:
-
-- Deterministic scoring (RMSE, MAE, sMAPE) with origin-level aggregation
-- Probabilistic scoring (CRPS, interval coverage and width at 80%/95%)
-- Diebold-Mariano tests with Harvey-Leybourne-Newbold finite-sample
-  correction and Bartlett HAC kernel
-- Benjamini-Hochberg FDR correction for multiplicity
-"""
+"""Error measures: MAE, RMSE, sMAPE, CRPS, and the coverage and width of prediction intervals."""
 from __future__ import annotations
 
 import math
@@ -15,8 +8,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-PROVENANCE = ["run_id", "git_commit", "dataset_version", "configuration_id", "execution_timestamp"]
-METRIC_COLUMNS = PROVENANCE + ["model", "graph_variant", "seed", "horizon", "metric", "value", "origin_count"]
+KEYS = ["model", "graph_variant", "seed", "horizon"]
 
 
 def _smape(actual: np.ndarray, mean: np.ndarray) -> np.ndarray:
@@ -42,15 +34,10 @@ def _origin_mean(frame: pd.DataFrame, values: np.ndarray) -> pd.Series:
 
 
 def score_forecasts(forecasts: pd.DataFrame) -> pd.DataFrame:
-    """Score a completed forecast table against the v2.1 metric registry.
-
-    Returns a long-format DataFrame with one row per (model, variant, seed,
-    horizon, metric) combination, conforming to METRIC_COLUMNS.
-    """
+    """One row for each model, graph, seed, horizon and metric. Each metric is averaged within an origin first."""
     rows: list[dict[str, Any]] = []
-    keys = PROVENANCE + ["model", "graph_variant", "seed", "horizon"]
-    for values, group in forecasts.groupby(keys, dropna=False):
-        provenance = dict(zip(keys, values, strict=True))
+    for values, group in forecasts.groupby(KEYS):
+        labels = dict(zip(KEYS, values, strict=True))
         actual, mean = group.actual.to_numpy(float), group["mean"].to_numpy(float)
         abs_loss, square_loss = np.abs(actual - mean), (actual - mean) ** 2
         smape = _smape(actual, mean)
@@ -72,39 +59,5 @@ def score_forecasts(forecasts: pd.DataFrame) -> pd.DataFrame:
             "interval_width_80": float(_origin_mean(group, width80).mean()),
             "interval_width_95": float(_origin_mean(group, width95).mean()),
         }
-        rows.extend({**provenance, "metric": name, "value": value, "origin_count": origin_count} for name, value in metrics.items())
-    return pd.DataFrame(rows, columns=METRIC_COLUMNS)
-
-
-def _dm_hln(difference: np.ndarray, horizon: int) -> tuple[float, float]:
-    """Diebold-Mariano test with Harvey-Leybourne-Newbold correction.
-
-    Uses a Bartlett kernel with bandwidth equal to ``horizon - 1`` for
-    HAC variance estimation. Returns (statistic, two-sided p-value).
-    """
-    n, lag = len(difference), min(horizon - 1, len(difference) - 1)
-    if n < 3:
-        return float("nan"), float("nan")
-    centered = difference - difference.mean()
-    variance = float(np.mean(centered * centered))
-    for step in range(1, lag + 1):
-        covariance = float(np.sum(centered[step:] * centered[:-step])) / n  # n, not n - step, keeps the variance positive
-        variance += 2 * (1 - step / (lag + 1)) * covariance
-    if variance <= 0:
-        return float("nan"), float("nan")
-    statistic = difference.mean() / math.sqrt(variance / n)
-    hln = math.sqrt((n + 1 - 2 * horizon + horizon * (horizon - 1) / n) / n)
-    statistic *= hln
-    return float(statistic), float(2 * stats.t.sf(abs(statistic), df=n - 1))
-
-
-def _bh_monotone(pvalues: pd.Series) -> pd.Series:
-    """Benjamini–Hochberg adjusted p-values with the required monotonicity step."""
-    adjusted = pd.Series(np.nan, index=pvalues.index, dtype=float)
-    valid = pvalues.dropna().sort_values()
-    if valid.empty:
-        return adjusted
-    raw = valid.to_numpy(float) * len(valid) / np.arange(1, len(valid) + 1)
-    monotone = np.minimum.accumulate(raw[::-1])[::-1]
-    adjusted.loc[valid.index] = np.minimum(monotone, 1.0)
-    return adjusted
+        rows.extend({**labels, "metric": name, "value": value, "origin_count": origin_count} for name, value in metrics.items())
+    return pd.DataFrame(rows)

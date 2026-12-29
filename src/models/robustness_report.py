@@ -1,20 +1,27 @@
-"""Print the numbers that Sections 5 and 6 of the paper quote in the text about the robustness checks."""
+"""Print the numbers that Sections 5 and 6 of the paper quote in the text and the tables do not show."""
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 
-from src.models.evaluate_benchmark_engine_v2_1 import _bh_monotone, _dm_hln
-from src.models.paper_tables import (
-    GRAPH_MODELS,
-    HORIZONS,
+from src.models.paper_tables import GRAPH_MODELS, HORIZONS
+from src.models.results import (
+    BENCHMARK,
+    EXTENSIONS,
+    FORECAST_COLUMNS,
     ROBUSTNESS,
+    load,
+)
+from src.models.v2_2.config import CONFIG
+from src.models.v2_2.evaluate import (
+    CONTROL,
+    EQUAL_WEIGHTS,
+    adjust,
+    compare,
     interval,
     origin_losses,
 )
-from src.models.v2_2.config import CONFIG, RESULTS
-from src.models.v2_2.evaluate import CONTROL, EQUAL_WEIGHTS
 from src.models.v2_2.graphs import build
 from src.models.v2_2.panel import load_panel
 
@@ -22,29 +29,9 @@ ADDED = ["ESP", "POL", "PRT", "ROU", "SVK", "SVN", "SWE"]  # not in the 20-count
 TRADE_GRAPHS = [g for g in CONFIG["graph_variants"] if g not in (CONTROL, EQUAL_WEIGHTS, "degree_preserving_random")]
 
 
-def fixed_smoothing_t(values: np.ndarray) -> np.ndarray:
-    """t statistic with Bartlett weights and bandwidth sqrt(n), along the last axis (Coroneo and Iacone, 2020)."""
-    n = values.shape[-1]
-    bandwidth, centred = int(np.sqrt(n)), values - values.mean(axis=-1, keepdims=True)
-    variance = (centred**2).mean(axis=-1)
-    for k in range(1, bandwidth):
-        variance = variance + 2 * (1 - k / bandwidth) * (centred[..., k:] * centred[..., :-k]).sum(axis=-1) / n
-    return values.mean(axis=-1) / np.sqrt(variance / n)
-
-
-def fixed_smoothing_p(series: list[np.ndarray], draws: int = 100_000) -> pd.Series:
-    """Two-sided p-values against the simulated distribution of the statistic for independent normal values."""
-    rng, null = np.random.default_rng(0), {}
-    for n in {len(values) for values in series}:
-        null[n] = np.abs(fixed_smoothing_t(rng.standard_normal((draws, n))))
-    return pd.Series([(null[len(values)] >= abs(fixed_smoothing_t(values))).mean() for values in series])
-
-
 def main() -> None:
-    columns = ["model", "graph_variant", "horizon", "forecast_origin", "country", "mean", "actual"]
-    run, tests = pd.read_parquet(RESULTS / "forecasts.parquet", columns=columns), pd.read_parquet(RESULTS / "tests.parquet")
-    simple = pd.read_parquet(ROBUSTNESS / "simple_forecasts.parquet")
-    retrained = pd.read_parquet(ROBUSTNESS / "graph_forecasts.parquet")
+    run, tests = load(BENCHMARK, "forecasts", FORECAST_COLUMNS), load(BENCHMARK, "tests")
+    simple, retrained = load(ROBUSTNESS, "simple_forecasts"), load(ROBUSTNESS, "graph_forecasts")
     losses = origin_losses(run, ["model"])
     primary = tests[tests.family == "primary"].reset_index(drop=True)
 
@@ -60,14 +47,13 @@ def main() -> None:
 
     print("== import_share minus no links, for the seven added countries and the other 20")
     group = run.country.isin(ADDED).map({True: "added", False: "earlier"})
-    split = origin_losses(run.assign(group=group), ["model", "group"]).groupby(level=[0, 1, 2, 3]).mean().unstack()
+    split = origin_losses(run.assign(group=group)[run.model.isin(GRAPH_MODELS)], ["model", "group"]).groupby(level=[0, 1, 2, 3]).mean().unstack()
     print((split.import_share - split[CONTROL]).unstack("group").round(3))
 
     print("== Fixed-smoothing p-values for the primary tests")
-    series = [(losses.loc[(r.model, r.horizon, r.graph_variant)] - losses.loc[(r.model, r.horizon, r.comparator)]).to_numpy() for r in primary.itertuples()]
-    p = fixed_smoothing_p(series)
+    p = pd.Series([compare(losses.loc[(r.model, r.horizon, r.graph_variant)], losses.loc[(r.model, r.horizon, r.comparator)], r.horizon)["p_value_fixed"] for r in primary.itertuples()])
     weights = (primary.comparator == EQUAL_WEIGHTS) & primary.graph_variant.isin(TRADE_GRAPHS)
-    print("smallest adjusted p, 78 tests:", round(_bh_monotone(p).min(), 3), "| 30 trade-against-equal tests:", _bh_monotone(p[weights]).nsmallest(5).round(3).tolist())
+    print("smallest adjusted p, 78 tests:", round(adjust(p).min(), 3), "| 30 trade-against-equal tests:", adjust(p[weights]).nsmallest(5).round(3).tolist())
 
     print("== Seasonal forecast: MAE, and unadjusted p-value against each model without links")
     for version, frame in simple[simple.model == "seasonal"].groupby("setting"):
@@ -76,7 +62,7 @@ def main() -> None:
             value = own.loc[("seasonal", h, "none")]
             other = {m: losses.loc[(m, h, CONTROL if m in GRAPH_MODELS else "none")] for m in run.model.unique()}
             print(version, h, round(value.mean(), 3), "best other", min((round(v.mean(), 3), m) for m, v in other.items()),
-                  {m: round(_dm_hln((value - v).to_numpy(), h + 1)[1], 3) for m, v in other.items()})
+                  {m: round(compare(value, v, h)["p_value"], 3) for m, v in other.items()})
 
     print("== import_share against no links and equal weights in the retrained networks; adjusted over all 36 tests")
     again, rows = origin_losses(retrained, ["model", "setting"]), []
@@ -85,24 +71,47 @@ def main() -> None:
             for h in HORIZONS:
                 loss = {g: again.loc[(model, setting, h, g)] for g in (CONTROL, EQUAL_WEIGHTS, "import_share")}
                 for other in (CONTROL, EQUAL_WEIGHTS):
-                    gap = (loss["import_share"] - loss[other]).to_numpy()
-                    rows.append((model, setting, h, other, loss[other].mean(), gap.mean(), _dm_hln(gap, h + 1)[1], fixed_smoothing_p([gap])[0]))
-    table = pd.DataFrame(rows, columns=["model", "setting", "h", "against", "mae", "difference", "p", "p_fixed"])
-    table["p_adjusted"], table["p_fixed_adjusted"] = _bh_monotone(table.p), _bh_monotone(table.p_fixed)
+                    rows.append({"model": model, "setting": setting, "h": h, "against": other, "mae": loss[other].mean(), **compare(loss["import_share"], loss[other], h)})
+    table = pd.DataFrame(rows)
+    table["p_adjusted"], table["p_fixed_adjusted"] = adjust(table.p_value), adjust(table.p_value_fixed)
     print(table.round(3).to_string())
 
     print("== Linear models")
     linear = origin_losses(simple[simple.model == "linear"], ["setting"])
     mean = linear.groupby(level=[0, 1, 2]).mean().unstack()
-    p_equal = [_dm_hln((linear.loc[(s, h, "import_share")] - linear.loc[(s, h, EQUAL_WEIGHTS)]).to_numpy(), h + 1)[1] for s, h in mean.index]
+    p_equal = [compare(linear.loc[(s, h, "import_share")], linear.loc[(s, h, EQUAL_WEIGHTS)], h)["p_value"] for s, h in mean.index]
     print("lower MAE than no links: import_share", (mean.import_share < mean[CONTROL]).sum(), "uniform", (mean.uniform < mean[CONTROL]).sum(), "of", len(mean),
           "| import_share below uniform", (mean.import_share < mean.uniform).sum(), "smallest p", round(min(p_equal), 3))
 
     print("== How different the graphs are")
-    panel, off = load_panel(), ~np.eye(len(load_panel().countries), dtype=bool)
+    panel = load_panel()
+    off = ~np.eye(len(panel.countries), dtype=bool)
     print("share of links with trade:", round((panel.trade[:, off] > 0).mean(), 4))
     average = {g: np.stack([build(panel.trade[q], g, np.random.default_rng(0)) @ panel.cpi[q] for q in range(4, len(panel.quarters))]) for g in ("import_share", "uniform")}
     print("correlation of partner inflation, import shares and equal weights:", round(np.corrcoef(average["import_share"].ravel(), average["uniform"].ravel())[0, 1], 3))
+
+    extension_report(run, tests, load(EXTENSIONS, "forecasts"), load(EXTENSIONS, "tests"))
+
+
+def extension_report(run: pd.DataFrame, tests: pd.DataFrame, new: pd.DataFrame, new_tests: pd.DataFrame) -> None:
+    """The Minnesota BVAR, the global VAR and the tuned networks, as docs/research_protocol_v2_3_extensions.md asks."""
+    columns = ["model", "graph_variant", "horizon", "comparator", "loss_difference", "p_value", "p_value_bh", "p_value_fixed_bh"]
+    print("== Trade links in the global VAR and the tuned networks")
+    links = new_tests[new_tests.family == "links"].copy()
+    links["low"], links["high"] = interval(links)
+    print(links[[*columns, "low", "high"]].round(3).to_string())
+    print("== Benchmark networks against the BVAR and the global VAR")
+    rivals = new_tests[new_tests.family == "rivals"]
+    print("significant:", (rivals.p_value_bh < 0.05).sum(), "of", len(rivals), "| fixed smoothing:", (rivals.p_value_fixed_bh < 0.05).sum())
+    print(rivals.groupby(["model", "comparator", "horizon"]).loss_difference.agg(["min", "max"]).round(3).to_string())
+    print(rivals[rivals.p_value_bh < 0.05][columns].round(3).to_string())
+    secondary = tests[tests.family == "secondary"]
+    together = adjust(pd.concat([rivals.p_value, secondary.p_value], keys=["rivals", "secondary"])) < 0.05
+    print("adjusted together, significant rivals:", together["rivals"].sum(), "secondary:", together["secondary"].sum(), "instead of", (secondary.p_value_bh < 0.05).sum())
+    print("== Fits: failed, largest single error, chosen settings")
+    print(new.assign(error=(new["mean"] - new.actual).abs()).groupby(["model", "graph_variant", "horizon"]).agg(failed=("fallback", "sum"), largest=("error", "max")).round(1).to_string())
+    chosen = new.drop_duplicates(["model", "graph_variant", "horizon", "forecast_origin"])
+    print(chosen.groupby(["model", "graph_variant"]).setting.value_counts(normalize=True).groupby(level=[0, 1]).head(3).round(2).to_string())
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Write Tables 1 and 4-10 of paper/manuscript.md from the benchmark results and the robustness checks.
+"""Write Tables 1 and 4-12 of paper/manuscript.md from the saved runs.
 
 Each table sits between `<!-- table N -->` and `<!-- end table N -->`. Running this
 module replaces what is between the markers; `--check` only compares and exits 1 on
@@ -10,23 +10,33 @@ import re
 import sys
 
 import pandas as pd
-from scipy import stats
 
 from src.config import DATA_PROCESSED, ROOT
-from src.models.evaluate_benchmark_engine_v2_1 import _dm_hln
-from src.models.v2_2.config import CONFIG, RESULTS
-from src.models.v2_2.evaluate import CONTROL, EQUAL_WEIGHTS
+from src.models.results import (
+    BENCHMARK,
+    EXTENSIONS,
+    FORECAST_COLUMNS,
+    ROBUSTNESS,
+    load,
+)
+from src.models.v2_2.config import CONFIG
+from src.models.v2_2.evaluate import (
+    CONTROL,
+    EQUAL_WEIGHTS,
+    compare,
+    origin_losses,
+)
 
 PAPER = ROOT / "paper/manuscript.md"
 PANEL = DATA_PROCESSED / "v2/quarterly_feature_panel.csv"
 COUNTRIES = DATA_PROCESSED / "v2/countries.json"
-ROBUSTNESS = ROOT / "experiments/results/v2_3_robustness"
 HORIZONS = CONFIG["horizons"]
 GRAPH_MODELS = CONFIG["models"]["graph"]
 NAMES = {
     "constant": "Constant 2%", "arima": "ARIMA", "shrinkage_var": "Shrinkage VAR", "dynamic_factor": "Dynamic Factor", "ets": "ETS",
     "gcn": "GCN", "gradient_boosting": "Gradient Boosting", "lstm": "LSTM", "mlp": "MLP", "persistence": "Persistence",
     "ridge": "Ridge", "seasonal": "Seasonal mean", "tcn": "TCN", "temporal_graph": "Temporal Graph", "var": "VAR",
+    "bvar": "Minnesota BVAR", "gvar": "Global VAR", "gcn_tuned": "Tuned GCN", "temporal_graph_tuned": "Tuned Temporal Graph",
 }
 TABLE_1_COUNTRIES = ["AUT", "DEU", "EST", "FRA", "GRC", "HUN", "ITA", "NLD"]
 
@@ -37,8 +47,8 @@ def _markdown(rows: list[list[str]], header: list[str]) -> str:
 
 
 def _bold_minimum(frame: pd.DataFrame, columns: list) -> pd.DataFrame:
-    """Format to three decimals, with each listed column's lowest value in bold."""
-    out = frame.map(lambda value: f"{value:.3f}")
+    """Format to three decimals, with each listed column's lowest value in bold. Exploding forecasts show as > 1,000."""
+    out = frame.map(lambda value: f"{value:.3f}" if value < 1000 else "> 1,000")
     for column in columns:
         out.loc[frame[column].idxmin(), column] = f"**{out.loc[frame[column].idxmin(), column]}**"
     return out
@@ -49,28 +59,18 @@ def with_no_trade_graph(frame: pd.DataFrame) -> pd.DataFrame:
     return frame[~frame.model.isin(GRAPH_MODELS) | (frame.graph_variant == CONTROL)]
 
 
+def _test_cell(test: pd.Series) -> str:
+    """Difference in MAE with the adjusted p-value in brackets, in bold if significant."""
+    text = f"{test.loss_difference:+.3f} ({test.p_value_bh:.2f})"
+    return f"**{text}**" if test.p_value_bh < CONFIG["false_discovery_rate"] else text
+
+
 def _differences(tests: pd.DataFrame, comparator: str) -> list[list[str]]:
     """One row per graph: difference in MAE, with the adjusted p-value in brackets."""
     primary = tests[(tests.family == "primary") & (tests.comparator == comparator)].set_index(["graph_variant", "model", "horizon"])
     graphs = [graph for graph in CONFIG["graph_variants"] if graph not in (CONTROL, comparator)]
 
-    def cell(key: tuple) -> str:
-        row = primary.loc[key]
-        text = f"{row.loss_difference:+.3f} ({row.p_value_bh:.2f})"
-        return f"**{text}**" if row.p_value_bh < CONFIG["false_discovery_rate"] else text
-
-    return [[f"`{graph}`", *(cell((graph, model, h)) for model in GRAPH_MODELS for h in HORIZONS)] for graph in graphs]
-
-
-def interval(tests: pd.DataFrame, level: float = 0.95) -> tuple[pd.Series, pd.Series]:
-    """Confidence limits from the standard error of the Diebold-Mariano test."""
-    margin = stats.t.ppf(0.5 + level / 2, tests.origins - 1) * (tests.loss_difference / tests.dm_stat).abs()
-    return tests.loss_difference - margin, tests.loss_difference + margin
-
-
-def origin_losses(forecasts: pd.DataFrame, by: list[str]) -> pd.Series:
-    """MAE over countries and seeds, for each origin."""
-    return (forecasts["mean"] - forecasts.actual).abs().groupby([forecasts[key] for key in [*by, "horizon", "graph_variant", "forecast_origin"]]).mean()
+    return [[f"`{graph}`", *(_test_cell(primary.loc[(graph, model, h)]) for model in GRAPH_MODELS for h in HORIZONS)] for graph in graphs]
 
 
 def links_effect(losses: pd.Series, key: tuple) -> list[str]:
@@ -78,21 +78,35 @@ def links_effect(losses: pd.Series, key: tuple) -> list[str]:
     without, change = [], []
     for h in HORIZONS:
         control, linked = losses.loc[(*key, h, CONTROL)], losses.loc[(*key, h, "import_share")]
-        difference = (linked - control).to_numpy()
+        test = compare(linked, control, h)
         without.append(f"{control.mean():.3f}")
-        change.append(f"{difference.mean():+.3f} ({_dm_hln(difference, h + 1)[1]:.2f})")
+        change.append(f"{test['loss_difference']:+.3f} ({test['p_value']:.2f})")
     return without + change
 
 
 def robustness_tables(main_run: pd.DataFrame, retrained: pd.DataFrame, simple: pd.DataFrame) -> dict[int, str]:
     header = [*(f"No links h={h}" for h in HORIZONS), *(f"Links h={h}" for h in HORIZONS)]
-    losses = origin_losses(pd.concat([main_run.assign(setting="as in the benchmark"), retrained]), ["model", "setting"])
-    rows_9 = [[f"{NAMES[model]}, {setting}", *links_effect(losses, (model, setting))]
-              for model in GRAPH_MODELS for setting in ["as in the benchmark", *retrained.setting.unique()]]
+    losses = origin_losses(pd.concat([main_run.assign(setting="benchmark"), retrained]), ["model", "setting"])
+    short = {"temporal_graph": "Temporal", "scaled target, 100 steps": "both"}  # the full labels do not fit the page
+    rows_9 = [[f"{short.get(model, NAMES[model])}, {short.get(setting, setting)}", *links_effect(losses, (model, setting))]
+              for model in GRAPH_MODELS for setting in ["benchmark", *retrained.setting.unique()]]
     linear = simple[simple.model == "linear"]
     linear_losses = origin_losses(linear, ["setting"])
     rows_10 = [[setting, *links_effect(linear_losses, (setting,))] for setting in linear.setting.unique()]
     return {9: _markdown(rows_9, ["Network and training", *header]), 10: _markdown(rows_10, ["Linear model", *header])}
+
+
+def extension_tables(forecasts: pd.DataFrame, tests: pd.DataFrame) -> dict[int, str]:
+    """MAE of the Minnesota BVAR, the global VAR and the tuned networks, and the tests of their trade links."""
+    graphs = {"none": "none", CONTROL: "no links", "import_share": "import shares", EQUAL_WEIGHTS: "equal weights"}
+    order = [("bvar", "none"), *((model, graph) for model in ("gvar", *(f"{name}_tuned" for name in GRAPH_MODELS)) for graph in list(graphs)[1:])]
+    mae = origin_losses(forecasts, ["model"]).groupby(["model", "graph_variant", "horizon"]).mean().unstack("horizon").loc[order, HORIZONS]
+    rows_11 = [[NAMES[model], graphs[graph], *row] for (model, graph), row in zip(order, _bold_minimum(mae, HORIZONS).to_numpy().tolist(), strict=True)]
+    links = tests[tests.family == "links"].set_index(["model", "comparator", "horizon"])
+    rows_12 = [[NAMES[model], graphs[other], *(_test_cell(links.loc[(model, other, h)]) for h in HORIZONS)]
+               for model in dict.fromkeys(model for model, _ in order[1:]) for other in (CONTROL, EQUAL_WEIGHTS)]
+    horizons = [f"h={h}" for h in HORIZONS]
+    return {11: _markdown(rows_11, ["Model", "Graph", *horizons]), 12: _markdown(rows_12, ["Model with import shares", "Compared with", *horizons])}
 
 
 def build_tables(metrics: pd.DataFrame, tests: pd.DataFrame, panel: pd.DataFrame) -> dict[int, str]:
@@ -144,11 +158,9 @@ def load_panel_table() -> pd.DataFrame:
 
 
 def main(argv: list[str]) -> int:
-    simple = pd.read_parquet(ROBUSTNESS / "simple_forecasts.parquet")
-    main_run = pd.read_parquet(RESULTS / "forecasts.parquet", columns=["model", "graph_variant", "horizon", "forecast_origin", "mean", "actual"])
-    metrics = pd.read_parquet(RESULTS / "metrics.parquet")
-    tables = build_tables(metrics, pd.read_parquet(RESULTS / "tests.parquet"), load_panel_table())
-    tables |= robustness_tables(main_run, pd.read_parquet(ROBUSTNESS / "graph_forecasts.parquet"), simple)
+    tables = build_tables(load(BENCHMARK, "metrics"), load(BENCHMARK, "tests"), load_panel_table())
+    tables |= robustness_tables(load(BENCHMARK, "forecasts", FORECAST_COLUMNS), load(ROBUSTNESS, "graph_forecasts"), load(ROBUSTNESS, "simple_forecasts"))
+    tables |= extension_tables(load(EXTENSIONS, "forecasts"), load(EXTENSIONS, "tests"))
     current = PAPER.read_text()
     updated = insert_tables(current, tables)
     if "--check" in argv:

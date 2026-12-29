@@ -1,13 +1,13 @@
 {
-  "validated_at": "2026-12-29T18:36:08.422157+00:00",
+  "validated_at": "2026-12-29T20:45:06.110100+00:00",
   "protocol_version": "v2",
   "raw_files": {
     "data/raw/v2/macro/macro_observations.csv": {
-      "sha256": "db38cbd761231c44e197be2e127facf8400b2640d100b84dc933131a0b24ba60",
+      "sha256": "cc51c49effe63cb27fb79dd9f55253bb12736506af74063e241a1bd4af5692e8",
       "rows": 10368
     },
     "data/raw/v2/trade/trade_observations.csv": {
-      "sha256": "d342cec28e5ee5909802eea30c5985083eb7da9663399694768e5cd607d88de6",
+      "sha256": "2898119c93fc2afe75918174e27f22664d66d881204a961ed117eaf39b9edd4e",
       "rows": 134559
     },
     "data/raw/v2/metadata/source_registry.csv": {
@@ -52,7 +52,5 @@
     "eurostat_hicp_midx_cp045_i15_2010_2025_2026_02_06",
     "eurostat_hicp_midx_cp045_i15_el_2010_2025_2026_02_06"
   ],
-  "manifest_downloads": 35,
-  "raw_only": true,
-  "annual_upsampling_forbidden": true
+  "manifest_downloads": 35
 }

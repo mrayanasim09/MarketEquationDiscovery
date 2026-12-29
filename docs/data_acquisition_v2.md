@@ -51,10 +51,9 @@ The JSON schema files in `data/raw/v2/metadata/` are the machine-readable defini
 | `variable` | Source variable name/code; never a derived v2 feature |
 | `value` | Observed numeric source value |
 | `unit` | Source-reported unit/index basis |
-| `frequency` | `monthly` or `quarterly` |
+| `frequency` | `monthly` |
 | `source_release_date` | Date on which this source release/vintage became available |
 | `source_identifier` | Stable ID present in the registry and manifest |
-| `source_url` | Official source/API query URL |
 | `retrieved_at` | UTC timestamp at which the download was obtained |
 | `observation_status` | Must be `observed` |
 | `missing_reason` | Must be blank; missing or filled observations are not raw observations |
@@ -64,13 +63,15 @@ The JSON schema files in `data/raw/v2/metadata/` are the machine-readable defini
 | Column | Meaning |
 |---|---|
 | `exporter`, `importer` | Exporting/importing country identifiers; use ISO3 where available |
-| `observation_period` | `YYYY-MM` for monthly or `YYYYQn` for source-reported quarterly data |
+| `observation_period` | `YYYY-MM` |
 | `trade_value` | Observed non-negative trade value, before graph transformations |
 | `currency_unit` | Source-reported currency and unit/scaling (for example, `USD, current, thousands`) |
-| `frequency` | `monthly` or `quarterly` |
-| `source_release_date`, `source_identifier`, `source_url`, `retrieved_at` | Provenance fields as defined above |
+| `frequency` | `monthly` |
+| `source_release_date`, `source_identifier`, `retrieved_at` | Provenance fields as defined above |
 | `observation_status` | Must be `observed` |
 | `missing_reason` | Must be blank |
+
+The query address of each source is in `raw_manifest.json`, under its `source_identifier`.
 
 No trade direction aggregation, currency conversion, quarterly aggregation, log transform, or graph normalization belongs in this file.
 
@@ -111,4 +112,4 @@ For each record, `source_release_date` is the date the relevant release/vintage 
 
 Do not commit source data that cannot legally be redistributed. Commit the source registry, manifest metadata, acquisition script/query instructions, and hashes instead. For API-only sources, preserve query parameters and pagination choices. For manual downloads, record the archive URL, release label, and a short retrieval note in `license_note` or an accompanying documented acquisition script.
 
-The validator is intentionally strict: it rejects missing provenance, schema drift, duplicate observations, annual frequencies, quarterly trade values with the annual-copy signature, and any row flagged as interpolated, imputed, filled, or missing. A failure is a data-quality finding, not a cue to manufacture replacements.
+The validator is intentionally strict: it rejects missing provenance, schema drift, duplicate observations, any frequency but monthly, and any row flagged as interpolated, imputed, filled, or missing. A failure is a data-quality finding, not a cue to manufacture replacements.

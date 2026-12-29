@@ -10,13 +10,13 @@
 
 ---
 
-This benchmark tests whether trade links help two graph neural networks (GNNs) forecast quarterly inflation in 20 EU countries, one, two and four quarters ahead. Each GNN is compared with the same network without links, with equal weights, and with other forecasting models. The paper is in [paper/manuscript.md](paper/manuscript.md).
+This benchmark tests whether trade links help two graph neural networks (GNNs) forecast quarterly inflation in the 27 EU countries, one, two and four quarters ahead. Each GNN is compared with the same network without links, with equal weights, and with other forecasting models. The paper is in [paper/manuscript.md](paper/manuscript.md).
 
 What the results show:
 
-- No trade graph lowers the error of either GNN at any horizon, compared with the same network without links. The differences are 0.45 to 0.66 percentage points for the GCN and 0.02 to 0.10 for the Temporal Graph model, and none is statistically significant.
-- Trade weights beat equal weights significantly in 4 of 30 comparisons, by at most 0.023 points.
-- Neither GNN differs significantly from any of eight other models, including ARIMA and a constant 2% forecast.
+- No trade graph lowers the error of either GNN at any horizon, compared with the same network without links. The differences are 0.41 to 0.66 percentage points for the GCN and 0.02 to 0.14 for the Temporal Graph model, and none is statistically significant.
+- Trade weights beat equal weights significantly in 3 of 30 comparisons, by about 1% of the error. The gain disappears when the network is trained with other settings.
+- A seasonal mean has the lowest error at every horizon. Neither GNN differs significantly from ARIMA, a dynamic factor model or a constant 2% forecast.
 
 The SSRN entry is an earlier paper on 23 economies with different data. It advised central banks to track the structure of trade networks, and these EU results give no support for that advice. The test period was known when this design was fixed, so the results still need a test on unseen data.
 
@@ -29,7 +29,7 @@ The SSRN entry is an earlier paper on 23 economies with different data. It advis
 ├── data/raw/v2/                 # Eurostat HICP and Comext data
 ├── data/processed/v2/           # Quarterly panel and trade matrices
 ├── docs/                        # Guides and research protocols
-├── experiments/results/         # Result files (v2_2, not in the repo) and records of the old v2.1 run
+├── experiments/results/         # Result files (v2_3, not in the repo) and records of the old v2.1 run
 ├── paper/
 │   ├── manuscript.md            # The paper; edit only this copy
 │   ├── figures/                 # Drawn by src/models/paper_figures.py
@@ -60,22 +60,23 @@ pip install -r requirements.txt
 
 ## Running the benchmark
 
-Run the benchmark (v2.2) that the paper reports. It needs Python 3.12 or newer, takes under an hour on an Apple Silicon laptop, and writes to `experiments/results/v2_2/`:
+Run the benchmark (v2.3) that the paper reports. It needs Python 3.12 or newer, takes under an hour on an Apple Silicon laptop, and writes to `experiments/results/v2_3/`:
 
 ```bash
 ./reproduce.sh
 ```
 
-The run's result files (27 MB) are attached to the [v2.2.0 release](https://github.com/mrayanasim09/MarketEquationDiscovery/releases/tag/v2.2.0). With them in `experiments/results/v2_2/`, these commands rebuild the paper's figures and tables, then the LaTeX, PDF and Word copies:
+The result files (44 MB) are attached to the [v2.3.0 release](https://github.com/mrayanasim09/MarketEquationDiscovery/releases/tag/v2.3.0). With the main files in `experiments/results/v2_3/`, `graph_forecasts.parquet` and `simple_forecasts.parquet` in `experiments/results/v2_3_robustness/`, and the extension files in `experiments/results/v2_3_extensions/`, these commands rebuild the paper's figures and tables, then the LaTeX, PDF and Word copies:
 
 ```bash
-python -m src.models.v2_2.robustness  # extra checks for Tables 9 and 10; under an hour
+python -m src.models.v2_2.robustness  # only without the robustness files; under an hour
+python -m src.models.v2_2.extensions  # only without the extension files; under an hour
 python -m src.models.paper_figures
 python -m src.models.paper_tables
 python paper/build.py              # needs pandoc and xelatex
 ```
 
-An earlier run (v2.1) contained errors, which the paper's appendix lists. Its engine was removed; the last version is in commit `9deb0a6`.
+Two earlier runs (v2.1 and v2.2) had errors, which the paper's appendix lists. The v2.1 engine was removed; its last version is in commit `9deb0a6`. The v2.2 run covered 20 countries and is in the v2.2.0 release.
 
 ---
 
@@ -84,14 +85,14 @@ An earlier run (v2.1) contained errors, which the paper's appendix lists. Its en
 | Property | Value |
 |---|---|
 | Target variable | Quarterly CPI inflation, YoY (%) |
-| Countries | 20 EU countries (AUT, BEL, BGR, CYP, CZE, DEU, DNK, EST, FIN, FRA, GRC, HRV, HUN, IRL, ITA, LTU, LUX, LVA, MLT, NLD) |
+| Countries | All 27 EU countries (AUT, BEL, BGR, CYP, CZE, DEU, DNK, ESP, EST, FIN, FRA, GRC, HRV, HUN, IRL, ITA, LTU, LUX, LVA, MLT, NLD, POL, PRT, ROU, SVK, SVN, SWE) |
 | First training origin | 2012Q1 |
 | Calibration origins (interval widths) | 2015Q1 – 2016Q4 |
 | Test origins | 2017Q1 – 2025Q3 (expanding window) |
 | Forecast horizons | h = 1, 2, 4 quarters ahead |
 | Neural seeds | 20 (seeds 42 – 61) |
-| Model, graph, seed, horizon and origin combinations | 39,289 |
-| Total forecast rows | 785,780 |
+| Model, graph, seed, horizon and origin combinations | 39,390 |
+| Total forecast rows | 1,063,530 |
 
 ---
 
@@ -99,7 +100,7 @@ An earlier run (v2.1) contained errors, which the paper's appendix lists. Its en
 
 | Category | Model |
 |---|---|
-| Classical | `constant`, `persistence`, `arima`, `var`, `shrinkage_var`, `ets`, `dynamic_factor` |
+| Classical | `constant`, `seasonal`, `persistence`, `arima`, `var`, `shrinkage_var`, `ets`, `dynamic_factor` |
 | Machine learning | `ridge`, `gradient_boosting` |
 | Deep learning (non-graph) | `mlp`, `lstm`, `tcn` |
 | Graph neural networks | `gcn`, `temporal_graph` |
@@ -125,7 +126,7 @@ Row `i` of a graph holds the weights that country `i` places on the others.
 
 ## Evaluation
 
-Errors are measured with MAE, RMSE, sMAPE and CRPS, plus the coverage and width of 80% and 95% prediction intervals. Each GNN is tested against the same network without links, against equal weights, and against eight other models, with a corrected Diebold-Mariano test. See [docs/STATISTICAL_TESTS.md](docs/STATISTICAL_TESTS.md).
+Errors are measured with MAE, RMSE, sMAPE and CRPS, plus the coverage and width of 80% and 95% prediction intervals. Each GNN is tested against the same network without links, against equal weights, and against nine other models, with a corrected Diebold-Mariano test. See [docs/STATISTICAL_TESTS.md](docs/STATISTICAL_TESTS.md).
 
 ---
 

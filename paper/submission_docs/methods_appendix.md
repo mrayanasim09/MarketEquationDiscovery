@@ -1,6 +1,6 @@
 # Methods appendix
 
-Sections 3 and 4 of the paper describe the method. This page adds the exact settings. They are stored in `src/models/v2_2/config.json`, and the protocol is `docs/research_protocol_v2_2.md`.
+Sections 3 and 4 of the paper describe the method. This page adds the exact settings. They are stored in `src/models/v2_2/config.json`, and the protocol is `docs/research_protocol_v2_3.md`.
 
 ## Graph models
 
@@ -19,6 +19,7 @@ $A$ is row-normalised with a zero diagonal. [docs/GRAPH_MODELS.md](../../docs/GR
 | Model | Settings |
 |---|---|
 | Constant 2% | 2% for every country and quarter |
+| Seasonal mean | Known quarterly price changes; the average change for the season, over all earlier years, for the rest |
 | Persistence | Last observed inflation rate |
 | ARIMA | AR(p) with a constant, p from 1 to 4 chosen by AIC, no differencing |
 | ETS | Additive errors, no trend, no seasonality |
@@ -41,5 +42,5 @@ The neural and graph models minimise mean squared error for 30 full-batch steps 
 - **Test origins:** 2017Q1 to 2025Q3, which gives 35, 34 and 32 origins at horizons of 1, 2 and 4 quarters.
 - **Calibration origins:** 2015Q1 to 2016Q4, only where the outcome falls before 2017Q1. They set the interval widths.
 - **Tests:** Diebold-Mariano on absolute errors averaged over countries and seeds, with the Harvey-Leybourne-Newbold correction and Bartlett weights with h lags.
-- **Confidence intervals:** 95%, from the standard error of the Diebold-Mariano test with a t distribution. The v2.2.0 file also has moving-block bootstrap intervals (`ci_low`, `ci_high`). They are too narrow for these skewed differences, so the paper does not report them and later runs leave them out.
-- **Multiple testing:** Benjamini-Hochberg at 5%, separately for 78 primary and 384 secondary tests.
+- **Confidence intervals:** 95%, from the standard error of the Diebold-Mariano test with a t distribution.
+- **Multiple testing:** Benjamini-Hochberg at 5%, separately for 78 primary and 432 secondary tests.

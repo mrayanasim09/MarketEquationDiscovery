@@ -16,6 +16,11 @@ from src.config import DATA_RAW, ROOT
 V2_RAW = DATA_RAW / "v2"
 METADATA_DIR = V2_RAW / "metadata"
 ACQUISITION_RECORDS_DIR = METADATA_DIR / "acquisition_records"
+MACRO_FILE = V2_RAW / "macro/macro_observations.csv"
+TRADE_FILE = V2_RAW / "trade/trade_observations.csv"
+REGISTRY_FILE = METADATA_DIR / "source_registry.csv"
+ACQUISITION_MANIFEST_FILE = V2_RAW / "raw_manifest.json"
+VALIDATION_MANIFEST_FILE = V2_RAW / "validation_manifest.json"
 
 
 def validate_release_date(value: str) -> str:
@@ -51,7 +56,6 @@ def download_raw(
     *,
     url: str,
     destination: Path,
-    headers: dict[str, str] | None = None,
     timeout_seconds: int = 120,
 ) -> dict[str, str]:
     """Write the unmodified response bytes and return response metadata."""
@@ -59,7 +63,7 @@ def download_raw(
     if destination.exists():
         raise FileExistsError(f"raw file already exists: {destination}; use a new release-specific source identifier")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    response = requests.get(url, headers=headers, timeout=timeout_seconds)
+    response = requests.get(url, timeout=timeout_seconds)
     response.raise_for_status()
     destination.write_bytes(response.content)
     return {
@@ -75,7 +79,6 @@ def write_acquisition_record(
     source_identifier: str,
     provider: str,
     dataset_name: str,
-    frequency: str,
     coverage_description: str,
     release_lag_description: str,
     license_note: str,
@@ -85,14 +88,12 @@ def write_acquisition_record(
     response_metadata: dict[str, str],
 ) -> Path:
     """Create an immutable-style sidecar that later feeds registry and manifest creation."""
-    if frequency not in {"monthly", "quarterly"}:
-        raise ValueError("frequency must be monthly or quarterly")
     source_id = safe_source_id(source_identifier)
     record = {
         "source_identifier": source_id,
         "provider": provider,
         "dataset_name": dataset_name,
-        "frequency": frequency,
+        "frequency": "monthly",
         "coverage_description": coverage_description,
         "release_lag_description": release_lag_description,
         "license_note": license_note,

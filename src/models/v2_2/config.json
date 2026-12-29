@@ -19,6 +19,11 @@
     "gradient_boosting": {"max_iter": 100, "learning_rate": 0.05, "l2_regularization": 1.0, "random_state": 0},
     "network": {"hidden_dim": 16, "epochs": 30, "learning_rate": 0.01}
   },
+  "extensions": {
+    "bvar_lags": 4,
+    "tightness": [0.01, 2.0, 30],
+    "tuning": {"steps": [10, 30, 100, 300], "hidden_dim": [4, 16], "scale_target": [false, true], "held_out": 4, "seeds": [42, 43, 44]}
+  },
   "graph_variants": ["import_share", "export_share", "undirected", "log_trade", "top_k_incoming", "degree_preserving_random", "uniform", "identity_no_trade"],
   "comparators": ["constant", "seasonal", "arima", "ets", "dynamic_factor", "ridge", "gradient_boosting", "lstm", "tcn"],
   "false_discovery_rate": 0.05

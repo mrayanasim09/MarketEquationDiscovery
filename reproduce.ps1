@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Runs the corrected benchmark (v2.2) on Windows.
+Runs the benchmark that the paper reports (v2.3) on Windows.
 
 .DESCRIPTION
 Expected runtime: under an hour on an Apple Silicon laptop.

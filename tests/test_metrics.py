@@ -5,15 +5,18 @@ import pandas as pd
 import pytest
 from scipy import stats
 
-from src.models.evaluate_benchmark_engine_v2_1 import (
-    _bh_monotone,
+from src.models.scoring import _normal_crps
+from src.models.v2_2.evaluate import (
     _dm_hln,
-    _normal_crps,
+    _fixed_smoothing_t,
+    adjust,
+    compare,
+    fixed_smoothing_p,
 )
 
 
 def test_bh_adjustment_matches_a_worked_example():
-    adjusted = _bh_monotone(pd.Series([0.01, 0.04, 0.03, 0.005]))
+    adjusted = adjust(pd.Series([0.01, 0.04, 0.03, 0.005]))
     np.testing.assert_allclose(adjusted, [0.02, 0.04, 0.04, 0.02])
 
 
@@ -102,3 +105,24 @@ def test_dm_hln_matches_a_worked_example_with_one_lag():
     """Mean 1, deviations (1, -1, 1, -1): variance 1, lag-one autocovariance -3/4, so 1 - 2 * (1/2) * 3/4 = 1/4."""
     statistic, _ = _dm_hln(np.array([2.0, 0, 2, 0]), horizon=2)
     assert statistic == pytest.approx(1 / math.sqrt(0.25 / 4) * math.sqrt((4 + 1 - 4 + 2 / 4) / 4))
+
+
+def test_fixed_smoothing_statistic_matches_a_worked_example():
+    # n = 4 gives bandwidth 2: variance 1 + 2 * (1/2) * (-3/4) = 1/4, so t = 1 / sqrt(1/4 / 4) = 4.
+    assert _fixed_smoothing_t(np.array([2.0, 0, 2, 0])) == pytest.approx(4)
+
+
+def test_fixed_smoothing_rejects_five_percent_of_true_nulls():
+    series = np.random.default_rng(7).normal(size=(4000, 35))
+    p = np.array([fixed_smoothing_p(values) for values in series])
+    assert (p < 0.05).mean() == pytest.approx(0.05, abs=0.012)
+    assert fixed_smoothing_p(series[0]) == fixed_smoothing_p(-series[0])
+
+
+def test_compare_uses_the_h_plus_one_lag_rule_and_refuses_different_origins():
+    tested, reference = pd.Series([3.0, 1, 4, 1, 5], index=list("abcde")), pd.Series([1.0, 1, 2, 2, 2], index=list("abcde"))
+    result = compare(tested, reference[::-1], 1)
+    assert (result["dm_stat"], result["p_value"]) == _dm_hln((tested - reference).to_numpy(), 2)
+    assert result["loss_difference"] == pytest.approx(1.2)  # positive: the tested forecast is worse
+    with pytest.raises(ValueError, match="origins differ"):
+        compare(tested, reference[:4], 1)

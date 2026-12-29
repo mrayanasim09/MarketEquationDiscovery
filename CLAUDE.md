@@ -18,10 +18,13 @@ Run everything from the repo root with the project venv. Modules import as `src.
 # Lint exactly as CI does
 ruff check src tests paper --select=E,F,W,I --ignore=E501,E701,E702
 
-# Checks made after the main run; writes only the files missing from experiments/results/v2_3_robustness
+# Checks made after the main run, into experiments/results/v2_3_robustness; needs committed code
 .venv/bin/python -m src.models.v2_2.robustness
 
-# Rebuild from the v2.2 parquet files: figures, tables in the paper, then tex/pdf/docx
+# Minnesota BVAR, global VAR and tuned networks (docs/research_protocol_v2_3_extensions.md); needs committed code
+.venv/bin/python -m src.models.v2_2.extensions
+
+# Rebuild from the v2.3 parquet files: figures, tables in the paper, then tex/pdf/docx
 .venv/bin/python -m src.models.paper_figures
 .venv/bin/python -m src.models.paper_tables          # --check compares without writing
 .venv/bin/python paper/build.py                      # needs pandoc and xelatex
@@ -42,7 +45,8 @@ Edit only `paper/manuscript.md`; `paper/build.py` overwrites every other copy of
 - `data/raw/v2` is hash-gated: `require_validated_raw()` fails if a raw CSV changes after validation. Raw HICP and Comext data are monthly; `src/transform` aggregates them to quarters.
 - `src/models/v2_2` is the benchmark, with one config file, `config.json`. The v2.1 engine was removed; its last version is in commit `9deb0a6`.
 - The package keeps its name, but it now runs protocol v2.3 (`docs/research_protocol_v2_3.md`): all 27 EU countries.
-- The result parquet files are gitignored and exist only locally. Never overwrite them without asking.
+- `src/models/results.py` writes and reads every saved run. `src/models/v2_2/evaluate.py` holds every forecast comparison; do not recompute a test elsewhere.
+- The result parquet files are gitignored and exist only locally; their manifests are committed. Never overwrite them without asking.
 
 ## Conventions that are easy to get wrong
 
@@ -53,7 +57,7 @@ Edit only `paper/manuscript.md`; `paper/build.py` overwrites every other copy of
 ## Results on disk
 
 - `experiments/results/v2_3` and `v2_3_robustness` are for the 27-country run and its checks. The table and figure scripts read them.
-- `experiments/results/v2_2` is the 20-country run that the published paper reports (commit `5c5be77`); `v2_2_robustness` holds its checks. `v2_2_first_run` predates the random-graph seeding fix.
+- `experiments/results/v2_2` is the 20-country run in the v2.2.0 release (commit `5c5be77`); the paper now reports v2_3 (commit `e2d697c`); `v2_2_robustness` holds its checks. `v2_2_first_run` predates the random-graph seeding fix.
 - `experiments/results/v2_1` holds the old run, whose errors are listed in the paper's appendix. Its `manuscript/` folder is the old paper; nothing updates it.
 - `research_protocol.md`, `research_protocol_v2.md` and `research_protocol_v2_1.md` in `docs/` are historical.
 

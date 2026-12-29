@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the corrected benchmark (v2.2). Expected runtime: under an hour on an Apple Silicon laptop.
+# Runs the benchmark that the paper reports (v2.3). Expected runtime: under an hour on an Apple Silicon laptop.
 # Results go to experiments/results/v2_3/. The run stops if results already exist there.
 
 set -euo pipefail

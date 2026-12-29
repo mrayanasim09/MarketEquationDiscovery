@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 from scipy import stats
 
-from src.models.paper_tables import interval
+from src.models.v2_2.evaluate import interval
 from src.models.v2_2.forecasters import SEASONAL, seasonal_forecast
 from src.models.v2_2.panel import load_panel
 from src.models.v2_2.robustness import linear_forecast

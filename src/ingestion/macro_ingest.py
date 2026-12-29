@@ -12,13 +12,9 @@ import argparse
 import json
 from itertools import product
 
+from src.acquisition.common import MACRO_FILE
 from src.config import ROOT
-from src.ingestion.common import (
-    MACRO_FILE,
-    append_rows,
-    load_verified_record,
-    macro_row,
-)
+from src.ingestion.common import append_rows, load_verified_record, macro_row
 from src.validate_v2_inputs import MACRO_COLUMNS
 
 EUROSTAT_TO_ISO3 = {
