@@ -7,7 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
-- Corrected benchmark in `src/models/v2_2`. The first full run (commit `9deb0a6`) predates the random-graph seeding fix, so it needs a rerun.
+- Corrected benchmark in `src/models/v2_2`. The full run is from commit `5c5be77`.
+- The paper reports the v2.2 results, with new tables, figures and conclusions. `src/models/paper_figures.py` replaces `generate_v2_1_manuscript.py`.
 - `src/models/paper_tables.py`, which writes the paper's tables from the result files, and `paper/build.py`, which builds the LaTeX, PDF and Word copies.
 - Tests for the graphs, data transformation, paper tables and corrected benchmark. GitHub Actions now runs them.
 
@@ -26,12 +27,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Four citations that could not be found in Crossref or by web search.
 - The old v2 engine, scripts that patched the paper by hand, the unused IMF and Comtrade scripts, and `networkx`.
 - The v2.1 engine, its tuning, validators and report script. Their last version is in commit `9deb0a6`.
+- Both `response_to_reviewers.md` files. They answered an AI review of an earlier draft.
 - Five planning documents for designs that were never used or were replaced.
 
 ## [2.1.0] - 2026-07-20
 ### Added
 - V2.1 Journal Benchmark implementation.
-- Prospective test configuration with 20 distinct random seeds for robustness.
+- 20 random seeds per neural model.
 - Evaluation using 8 different graph structure variants.
 - Support for probabilistic forecasting metrics (e.g., CRPS).
 - Moving-block bootstrap Diebold-Mariano tests for statistical significance in the presence of serial correlation.
@@ -39,8 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.0.0] - 2026-07-18
 ### Added
 - V2 Benchmark Engine architecture.
-- Transactional storage mechanisms for reliable experimental artifact persistence.
-- Expanded model registry to support additional baseline and experimental architectures.
+- Transactional storage of result files.
+- More models in the model registry.
 
 ## [1.0.0] - 2026-06-27
 ### Added

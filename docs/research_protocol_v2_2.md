@@ -50,6 +50,8 @@ Each test is a Diebold-Mariano test with the Harvey-Leybourne-Newbold correction
 
 All results are reported, whatever they show.
 
+**Result.** The reported run is from commit `5c5be77` (2026-12-29). Section 5 of the paper gives all 78 primary tests.
+
 ## Running it
 
 ```bash

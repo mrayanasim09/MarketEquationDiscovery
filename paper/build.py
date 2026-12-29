@@ -15,13 +15,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 PAPER = ROOT / "paper"
-SUBMISSION = ROOT / "experiments/results/v2_1/manuscript/submission"
-COPIES = {
-    "manuscript.md": [SUBMISSION / "manuscript.md"],
-    "manuscript.tex": [ROOT / "main.tex", SUBMISSION / "manuscript.tex"],
-    "manuscript.pdf": [PAPER / "main.pdf", SUBMISSION / "manuscript.pdf"],
-    "manuscript.docx": [SUBMISSION / "manuscript.docx"],
-}
+COPIES = {"manuscript.tex": ROOT / "main.tex", "manuscript.pdf": PAPER / "main.pdf"}
 
 
 def to_latex(markdown: str) -> str:
@@ -69,9 +63,8 @@ def main() -> None:
             )
         shutil.copy(Path(folder) / "manuscript.pdf", PAPER / "manuscript.pdf")
     subprocess.run(["pandoc", str(source), "-o", str(PAPER / "manuscript.docx")], cwd=ROOT, check=True)
-    for name, targets in COPIES.items():
-        for target in targets:
-            shutil.copy(PAPER / name, target)
+    for name, target in COPIES.items():
+        shutil.copy(PAPER / name, target)
 
 
 if __name__ == "__main__":

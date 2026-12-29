@@ -1,4 +1,4 @@
-"""Write Tables 1 and 4-7 of paper/manuscript.md from the saved results.
+"""Write Tables 1 and 4-8 of paper/manuscript.md from the v2.2 results.
 
 Each table sits between `<!-- table N -->` and `<!-- end table N -->`. Running this
 module replaces what is between the markers; `--check` only compares and exits 1 on
@@ -11,29 +11,25 @@ import sys
 
 import pandas as pd
 
-from src.config import ROOT
-from src.models.storage_v2_1 import RESULTS
+from src.config import DATA_PROCESSED, ROOT
+from src.models.v2_2.config import CONFIG, RESULTS
+from src.models.v2_2.evaluate import CONTROL, EQUAL_WEIGHTS
 
 PAPER = ROOT / "paper/manuscript.md"
-SAMPLES = ROOT / "data/processed/v2/forecast_samples.csv"
-GRAPH_MODELS = ["gcn", "temporal_graph"]
-CONTROL = "identity_no_trade"
+PANEL = DATA_PROCESSED / "v2/quarterly_feature_panel.csv"
+COUNTRIES = DATA_PROCESSED / "v2/countries.json"
+HORIZONS = CONFIG["horizons"]
+GRAPH_MODELS = CONFIG["models"]["graph"]
 NAMES = {
-    "arima": "ARIMA", "bvar": "BVAR", "dynamic_factor": "Dynamic Factor", "ets": "ETS", "gcn": "GCN",
-    "gradient_boosting": "Gradient Boosting", "lstm": "LSTM", "mlp": "MLP", "persistence": "Persistence",
+    "constant": "Constant 2%", "arima": "ARIMA", "shrinkage_var": "Shrinkage VAR", "dynamic_factor": "Dynamic Factor", "ets": "ETS",
+    "gcn": "GCN", "gradient_boosting": "Gradient Boosting", "lstm": "LSTM", "mlp": "MLP", "persistence": "Persistence",
     "ridge": "Ridge", "tcn": "TCN", "temporal_graph": "Temporal Graph", "var": "VAR",
 }
 TABLE_1_COUNTRIES = ["AUT", "DEU", "EST", "FRA", "GRC", "HUN", "ITA", "NLD"]
-SEED_COUNT_ROWS = [
-    ("gcn", CONTROL, 1, "ridge"), ("gcn", "import_dependence", 1, "ridge"), ("gcn", "directed_trade", 1, "ridge"),
-    ("gcn", CONTROL, 2, "ridge"), ("gcn", CONTROL, 4, "ridge"),
-    ("temporal_graph", CONTROL, 1, "lstm"), ("temporal_graph", CONTROL, 2, "lstm"),
-    ("gcn", CONTROL, 1, "arima"), ("gcn", CONTROL, 2, "arima"), ("temporal_graph", CONTROL, 4, "arima"),
-]
 
 
-def _markdown(rows: list[list[str]], header: list[str], text_columns: int) -> str:
-    align = [":---"] * text_columns + ["---:"] * (len(header) - text_columns)
+def _markdown(rows: list[list[str]], header: list[str]) -> str:
+    align = [":---"] + ["---:"] * (len(header) - 1)
     return "\n".join("| " + " | ".join(row) + " |" for row in [header, align, *rows])
 
 
@@ -45,46 +41,54 @@ def _bold_minimum(frame: pd.DataFrame, columns: list) -> pd.DataFrame:
     return out
 
 
-def significant_seeds(dm_tests: pd.DataFrame) -> pd.Series:
-    """Seeds in which the graph model has the lower loss with adjusted p < 0.05."""
-    wins = (dm_tests.p_value_bh < 0.05) & (dm_tests.loss_difference < 0)
-    return wins.groupby([dm_tests[key] for key in ("model", "graph_variant", "horizon", "comparator")]).sum()
+def with_no_trade_graph(frame: pd.DataFrame) -> pd.DataFrame:
+    """Model comparisons show each graph model with the no-trade graph."""
+    return frame[~frame.model.isin(GRAPH_MODELS) | (frame.graph_variant == CONTROL)]
 
 
-def build_tables(metrics: pd.DataFrame, dm_tests: pd.DataFrame, samples: pd.DataFrame) -> dict[int, str]:
-    is_graph = metrics.model.isin(GRAPH_MODELS)
-    by_model = metrics[~is_graph | (metrics.graph_variant == CONTROL)].groupby(["model", "metric", "horizon"]).value.mean().unstack(["metric", "horizon"])
+def _differences(tests: pd.DataFrame, comparator: str) -> list[list[str]]:
+    """One row per graph: difference in MAE, with the adjusted p-value in brackets."""
+    primary = tests[(tests.family == "primary") & (tests.comparator == comparator)].set_index(["graph_variant", "model", "horizon"])
+    graphs = [graph for graph in CONFIG["graph_variants"] if graph not in (CONTROL, comparator)]
+
+    def cell(key: tuple) -> str:
+        row = primary.loc[key]
+        text = f"{row.loss_difference:+.3f} ({row.p_value_bh:.2f})"
+        return f"**{text}**" if row.p_value_bh < CONFIG["false_discovery_rate"] else text
+
+    return [[f"`{graph}`", *(cell((graph, model, h)) for model in GRAPH_MODELS for h in HORIZONS)] for graph in graphs]
+
+
+def build_tables(metrics: pd.DataFrame, tests: pd.DataFrame, panel: pd.DataFrame) -> dict[int, str]:
+    by_model = with_no_trade_graph(metrics).groupby(["model", "metric", "horizon"]).value.mean().unstack(["metric", "horizon"])
     by_model = by_model.sort_values(("mae", 1))
-    by_graph = metrics[is_graph].groupby(["graph_variant", "metric", "horizon"]).value.mean().unstack(["metric", "horizon"]).sort_values(("mae", 1))
-    label = [f"{NAMES[model]} (no-trade)" if model in GRAPH_MODELS else NAMES[model] for model in by_model.index]
+    label = [f"{NAMES[model]} (no trade)" if model in GRAPH_MODELS else NAMES[model] for model in by_model.index]
+    mae = metrics[metrics.model.isin(GRAPH_MODELS) & (metrics.metric == "mae")]
+    by_graph = mae.groupby(["graph_variant", "model", "horizon"]).value.mean().unstack(["model", "horizon"])
 
-    # Horizons share targets, so count each country-quarter once.
-    targets = samples.drop_duplicates(["country", "target_quarter"])
-    cpi = targets.groupby("country").target_cpi_yoy.agg(["size", "mean", "std", "min", "max"])
-    pooled = targets.target_cpi_yoy.agg(["size", "mean", "std", "min", "max"])
-    rows_1 = [[name, str(int(row["size"])), *(f"{row[key]:.2f}" for key in ("mean", "std", "min", "max"))]
-              for name, row in [*((c, cpi.loc[c]) for c in TABLE_1_COUNTRIES), ("All 20 countries, pooled", pooled)]]
-
-    point = [("mae", h) for h in (1, 2, 4)] + [("rmse", h) for h in (1, 2, 4)]
-    rows_4 = _bold_minimum(by_model[point], point)
-    ablation = [("mae", h) for h in (1, 2, 4)] + [("crps", h) for h in (1, 2, 4)]
-    rows_5 = _bold_minimum(by_graph[ablation], ablation)
-    crps = [("crps", h) for h in (1, 2, 4)]
-    rows_6 = _bold_minimum(by_model[crps + [("interval_coverage_80", h) for h in (1, 2, 4)]], crps)
-
-    seeds, wins = dm_tests.seed.nunique(), significant_seeds(dm_tests)
-    rows_7 = [[NAMES[model], f"`{graph}`", str(h), NAMES[other], f"{wins[(model, graph, h, other)]}/{seeds}"]
-              for model, graph, h, other in SEED_COUNT_ROWS]
+    inflation = panel.dropna(subset="cpi_yoy")
+    columns = ["size", "mean", "std", "min", "max"]
+    by_country, pooled = inflation.groupby("entity_id").cpi_yoy.agg(columns), inflation.cpi_yoy.agg(columns)
+    rows_1 = [[name, str(int(row["size"])), *(f"{row[key]:.2f}" for key in columns[1:])]
+              for name, row in [*((c, by_country.loc[c]) for c in TABLE_1_COUNTRIES), ("All 20 countries, pooled", pooled)]]
 
     def headed(names: list[str]) -> list[str]:
-        return [f"{name} h={h}" for name in names for h in (1, 2, 4)]
+        return [f"{name} h={h}" for name in names for h in HORIZONS]
 
+    point = [(metric, h) for metric in ("mae", "rmse") for h in HORIZONS]
+    rows_4 = _bold_minimum(by_model[point], point)
+    graphs = [(model, h) for model in GRAPH_MODELS for h in HORIZONS]
+    rows_5 = _bold_minimum(by_graph.loc[[CONTROL, *(g for g in CONFIG["graph_variants"] if g != CONTROL)], graphs], graphs)
+    crps = [("crps", h) for h in HORIZONS]
+    rows_8 = _bold_minimum(by_model[crps + [("interval_coverage_80", h) for h in HORIZONS]], crps)
+    graph_header = ["Graph", *headed(["GCN", "Temporal"])]
     return {
-        1: _markdown(rows_1, ["Country", "Quarters", "Mean", "Std. dev.", "Min", "Max"], 1),
-        4: _markdown([[n, *r] for n, r in zip(label, rows_4.to_numpy().tolist(), strict=True)], ["Model", *headed(["MAE", "RMSE"])], 1),
-        5: _markdown([[f"`{n}`", *r] for n, r in zip(rows_5.index, rows_5.to_numpy().tolist(), strict=True)], ["Graph", *headed(["MAE", "CRPS"])], 1),
-        6: _markdown([[n, *r] for n, r in zip(label, rows_6.to_numpy().tolist(), strict=True)], ["Model", *headed(["CRPS", "Cov-80"])], 1),
-        7: _markdown(rows_7, ["Graph model", "Graph", "h", "Comparator", "Significant seeds"], 4),
+        1: _markdown(rows_1, ["Country", "Quarters", "Mean", "Std. dev.", "Min", "Max"]),
+        4: _markdown([[n, *r] for n, r in zip(label, rows_4.to_numpy().tolist(), strict=True)], ["Model", *headed(["MAE", "RMSE"])]),
+        5: _markdown([[f"`{n}`", *r] for n, r in zip(rows_5.index, rows_5.to_numpy().tolist(), strict=True)], graph_header),
+        6: _markdown(_differences(tests, CONTROL), graph_header),
+        7: _markdown(_differences(tests, EQUAL_WEIGHTS), graph_header),
+        8: _markdown([[n, *r] for n, r in zip(label, rows_8.to_numpy().tolist(), strict=True)], ["Model", *headed(["CRPS", "Cov-80"])]),
     }
 
 
@@ -97,8 +101,14 @@ def insert_tables(text: str, tables: dict[int, str]) -> str:
     return text
 
 
+def load_panel_table() -> pd.DataFrame:
+    """The panel file also holds countries that the benchmark does not use."""
+    panel = pd.read_csv(PANEL)
+    return panel[panel.entity_id.isin(pd.read_json(COUNTRIES)[0])]
+
+
 def main(argv: list[str]) -> int:
-    tables = build_tables(pd.read_parquet(RESULTS / "metrics.parquet"), pd.read_parquet(RESULTS / "dm_tests.parquet"), pd.read_csv(SAMPLES))
+    tables = build_tables(pd.read_parquet(RESULTS / "metrics.parquet"), pd.read_parquet(RESULTS / "tests.parquet"), load_panel_table())
     current = PAPER.read_text()
     updated = insert_tables(current, tables)
     if "--check" in argv:

@@ -26,12 +26,11 @@ from src.acquisition.common import sha256
 from src.config import ROOT
 from src.models.evaluate_benchmark_engine_v2_1 import score_forecasts
 from src.models.provenance import build_execution_provenance
-from src.models.v2_2.config import CONFIG, CONFIG_PATH
+from src.models.v2_2.config import CONFIG, CONFIG_PATH, RESULTS
 from src.models.v2_2.evaluate import paired_tests
 from src.models.v2_2.forecasters import forecast
 from src.models.v2_2.panel import DATA_FILES, Panel, load_panel
 
-RESULTS = ROOT / "experiments/results/v2_2"
 KEYS = ["model", "graph_variant", "horizon"]
 
 

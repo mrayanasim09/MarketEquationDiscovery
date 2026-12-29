@@ -10,15 +10,15 @@
 
 ---
 
-This benchmark compares 13 model families for forecasting quarterly inflation in 20 EU countries, one, two and four quarters ahead. Two graph neural networks (GNNs) are each run on seven trade-based graphs and on an identity graph with no trade links. The paper is in [paper/manuscript.md](paper/manuscript.md).
+This benchmark tests whether trade links help two graph neural networks (GNNs) forecast quarterly inflation in 20 EU countries, one, two and four quarters ahead. Each GNN is compared with the same network without links, with equal weights, and with other forecasting models. The paper is in [paper/manuscript.md](paper/manuscript.md).
 
-> **Status, December 2026:** the saved results contain a coding error. In six of the seven trade graphs, a country's own inflation history has almost no weight. The code is fixed, but the benchmark has not been rerun, so these results do not show whether trade links help. [docs/research_protocol_v2_2.md](docs/research_protocol_v2_2.md) describes the corrected benchmark that will replace them.
+What the results show:
 
-What the saved results show:
+- No trade graph lowers the error of either GNN at any horizon, compared with the same network without links. The differences are 0.45 to 0.66 percentage points for the GCN and 0.02 to 0.10 for the Temporal Graph model, and none is statistically significant.
+- Trade weights beat equal weights significantly in 4 of 30 comparisons, by at most 0.023 points.
+- Neither GNN differs significantly from any of eight other models, including ARIMA and a constant 2% forecast.
 
-- No GNN beats ARIMA significantly in any of 20 seeds.
-- The identity graph has the lowest error at every horizon, averaged over the two GNNs. The one trade graph that kept each country's own history is within 0.05 percentage points of it.
-- At four quarters, a constant 2% forecast has a lower error than every model.
+The SSRN entry is an earlier paper on 23 economies with different data. It advised central banks to track the structure of trade networks, and these EU results give no support for that advice. The test period was known when this design was fixed, so the results still need a test on unseen data.
 
 ---
 
@@ -29,9 +29,10 @@ What the saved results show:
 ├── data/raw/v2/                 # Eurostat HICP and Comext data
 ├── data/processed/v2/           # Quarterly panel, trade matrices, forecast samples
 ├── docs/                        # Guides and research protocols
-├── experiments/results/v2_1/    # Configuration, tuning record, results and figures
+├── experiments/results/         # Result files (v2_2, not in the repo) and records of the old v2.1 run
 ├── paper/
 │   ├── manuscript.md            # The paper; edit only this copy
+│   ├── figures/                 # Drawn by src/models/paper_figures.py
 │   └── build.py                 # Builds the LaTeX, PDF and Word copies
 ├── src/
 │   ├── acquisition/             # Downloads
@@ -68,22 +69,21 @@ conda activate inflation-gnn
 
 ## Running the benchmark
 
-Run the corrected benchmark (v2.2). It needs Python 3.12 or newer, takes under an hour on an Apple Silicon laptop, and writes to `experiments/results/v2_2/`:
+Run the benchmark (v2.2) that the paper reports. It needs Python 3.12 or newer, takes under an hour on an Apple Silicon laptop, and writes to `experiments/results/v2_2/`:
 
 ```bash
 ./reproduce.sh
 ```
 
-The paper still reports the earlier v2.1 results. Their files are too large for the repo, so the next commands work only where those files exist. They rebuild the analysis, the figures, the paper's tables and the paper itself:
+The run's result files (27 MB) are attached to the [v2.2.0 release](https://github.com/mrayanasim09/MarketEquationDiscovery/releases/tag/v2.2.0). With them in `experiments/results/v2_2/`, these commands rebuild the paper's figures and tables, then the LaTeX, PDF and Word copies:
 
 ```bash
-python -m src.models.analyze_v2_1_results
-python -m src.models.generate_v2_1_manuscript
+python -m src.models.paper_figures
 python -m src.models.paper_tables
-python paper/build.py
+python paper/build.py              # needs pandoc and xelatex
 ```
 
-The v2.2 run does not reproduce the v2.1 numbers, because it corrects the errors listed in the paper's limitations. The v2.1 engine was removed; its last version is in commit `9deb0a6`.
+An earlier run (v2.1) contained errors, which the paper's appendix lists. Its engine was removed; the last version is in commit `9deb0a6`.
 
 ---
 
@@ -93,13 +93,13 @@ The v2.2 run does not reproduce the v2.1 numbers, because it corrects the errors
 |---|---|
 | Target variable | Quarterly CPI inflation, YoY (%) |
 | Countries | 20 EU countries (AUT, BEL, BGR, CYP, CZE, DEU, DNK, EST, FIN, FRA, GRC, HRV, HUN, IRL, ITA, LTU, LUX, LVA, MLT, NLD) |
-| Training origins | 2011Q2 – 2014Q4 |
-| Validation origins | 2015Q1 – 2016Q4 |
+| First training origin | 2012Q1 |
+| Calibration origins (interval widths) | 2015Q1 – 2016Q4 |
 | Test origins | 2017Q1 – 2025Q3 (expanding window) |
 | Forecast horizons | h = 1, 2, 4 quarters ahead |
 | Neural seeds | 20 (seeds 42 – 61) |
-| Model, graph, seed, horizon and origin combinations | 39,188 |
-| Total forecast rows | 783,760 |
+| Model, graph, seed, horizon and origin combinations | 39,289 |
+| Total forecast rows | 785,780 |
 
 ---
 
@@ -107,7 +107,7 @@ The v2.2 run does not reproduce the v2.1 numbers, because it corrects the errors
 
 | Category | Model |
 |---|---|
-| Classical | `persistence`, `arima`, `var`, `bvar` (ridge-shrinkage VAR), `ets`, `dynamic_factor` |
+| Classical | `constant`, `persistence`, `arima`, `var`, `shrinkage_var`, `ets`, `dynamic_factor` |
 | Machine learning | `ridge`, `gradient_boosting` |
 | Deep learning (non-graph) | `mlp`, `lstm`, `tcn` |
 | Graph neural networks | `gcn`, `temporal_graph` |
@@ -120,20 +120,20 @@ Row `i` of a graph holds the weights that country `i` places on the others.
 
 | Graph | Weight that country i places on country j |
 |---|---|
-| `directed_trade` | Exports from i to j |
-| `log_trade` | Log of one plus exports from i to j |
-| `import_dependence` | Exports from i to j, divided by total imports of j |
-| `top_k_incoming` | Exports from i to j, if i is among the five largest suppliers of j |
-| `reversed` | Imports of i from j |
-| `undirected` | Exports plus imports between i and j |
-| `degree_preserving_random` | Export values shuffled among existing links |
+| `import_share` | Imports of i from j |
+| `export_share` | Exports from i to j |
+| `undirected` | Imports plus exports between i and j |
+| `log_trade` | Log of one plus imports of i from j |
+| `top_k_incoming` | Imports of i from j, if j is among the five largest suppliers of i |
+| `degree_preserving_random` | Import values shuffled among existing links |
+| `uniform` | The same weight for every other country |
 | `identity_no_trade` | None; each country uses only its own inputs |
 
 ---
 
 ## Evaluation
 
-Errors are measured with MAE, RMSE, sMAPE and CRPS, plus the coverage and width of 80% and 95% prediction intervals. Each GNN is tested against seven other models with a corrected Diebold-Mariano test. See [docs/STATISTICAL_TESTS.md](docs/STATISTICAL_TESTS.md).
+Errors are measured with MAE, RMSE, sMAPE and CRPS, plus the coverage and width of 80% and 95% prediction intervals. Each GNN is tested against the same network without links, against equal weights, and against eight other models, with a corrected Diebold-Mariano test. See [docs/STATISTICAL_TESTS.md](docs/STATISTICAL_TESTS.md).
 
 ---
 
@@ -144,7 +144,7 @@ Errors are measured with MAE, RMSE, sMAPE and CRPS, plus the coverage and width 
 | [Eurostat Comext](https://ec.europa.eu/eurostat/web/international-trade-in-goods/data/database) | Monthly bilateral goods exports |
 | [Eurostat HICP](https://ec.europa.eu/eurostat/web/hicp) | Monthly consumer price and energy indices |
 
-All data are from public sources; no proprietary datasets were used.
+Both sources are public.
 
 ---
 
@@ -152,15 +152,15 @@ All data are from public sources; no proprietary datasets were used.
 
 | Document | Description |
 |---|---|
-| [docs/OVERVIEW.md](docs/OVERVIEW.md) | Project overview and motivation |
-| [docs/BENCHMARK_PROTOCOL.md](docs/BENCHMARK_PROTOCOL.md) | Full benchmark protocol specification |
-| [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) | Step-by-step reproduction guide |
-| [docs/RESULTS_GUIDE.md](docs/RESULTS_GUIDE.md) | Interpreting parquet output schemas |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Code architecture and data pipeline |
-| [docs/DATA_DESCRIPTION.md](docs/DATA_DESCRIPTION.md) | Dataset documentation |
-| [docs/GRAPH_MODELS.md](docs/GRAPH_MODELS.md) | GCN and temporal-graph architecture details |
-| [docs/STATISTICAL_TESTS.md](docs/STATISTICAL_TESTS.md) | Statistical testing methodology |
-| [docs/LIMITATIONS.md](docs/LIMITATIONS.md) | Known limitations and scope |
+| [docs/OVERVIEW.md](docs/OVERVIEW.md) | Questions and main results |
+| [docs/BENCHMARK_PROTOCOL.md](docs/BENCHMARK_PROTOCOL.md) | Summary of the protocol |
+| [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) | How to rerun the benchmark and rebuild the paper |
+| [docs/RESULTS_GUIDE.md](docs/RESULTS_GUIDE.md) | Columns of the result files |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Code layout |
+| [docs/DATA_DESCRIPTION.md](docs/DATA_DESCRIPTION.md) | The data files |
+| [docs/GRAPH_MODELS.md](docs/GRAPH_MODELS.md) | The two graph models and the eight graphs |
+| [docs/STATISTICAL_TESTS.md](docs/STATISTICAL_TESTS.md) | The tests and how to read them |
+| [docs/LIMITATIONS.md](docs/LIMITATIONS.md) | Limitations |
 | [docs/FAQ.md](docs/FAQ.md) | Frequently asked questions |
 
 ---
@@ -172,7 +172,7 @@ The SSRN entry is an earlier and different paper from this project.
 ```bibtex
 @article{asim2026predicting,
   title   = {Predicting Inflation Contagion: A Spatio-Temporal Graph Neural
-             Network Approach to Trade-Linked Economies},
+             Network Approach to Global Trade},
   author  = {Asim, Rayyan},
   journal = {Preprint / Working Paper},
   year    = {2026},

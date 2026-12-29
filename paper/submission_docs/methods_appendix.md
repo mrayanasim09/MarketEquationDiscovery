@@ -1,6 +1,6 @@
-# Methods appendix for the saved v2.1 results
+# Methods appendix
 
-Sections 3 and 4 of the paper describe the method. This page adds the equations and exact settings.
+Sections 3 and 4 of the paper describe the method. This page adds the exact settings. They are stored in `src/models/v2_2/config.json`, and the protocol is `docs/research_protocol_v2_2.md`.
 
 ## Graph models
 
@@ -8,22 +8,24 @@ Both graph models use two inputs per country, inflation and energy inflation, an
 
 **GCN.** One graph convolution on the latest quarter, then a linear layer:
 
-$$\hat{y} = \mathrm{ReLU}\left(A(XW + b)\right)w + c$$
+$$\hat{y} = \mathrm{ReLU}\left(X W_{own} + b + A X W_{others}\right)v + c$$
 
 **Temporal Graph.** The same convolution in each of the last four quarters, then a one-layer LSTM and a linear layer on its last state.
 
-$A$ is row-normalised. In the saved results, the own-country weight in $A$ is close to zero for every graph except `import_dependence` and `identity_no_trade`. [docs/GRAPH_MODELS.md](../../docs/GRAPH_MODELS.md) describes the eight graphs.
+$A$ is row-normalised with a zero diagonal. [docs/GRAPH_MODELS.md](../../docs/GRAPH_MODELS.md) describes the eight graphs.
 
 ## Other models
 
 | Model | Settings |
 |---|---|
+| Constant 2% | 2% for every country and quarter |
+| Persistence | Last observed inflation rate |
 | ARIMA | AR(p) with a constant, p from 1 to 4 chosen by AIC, no differencing |
-| VAR | One lag. The code tries to choose up to two lags by AIC, but that step fails and it uses one |
-| BVAR | One lag, ridge penalty 1.0, no intercept, no Minnesota prior |
 | ETS | Additive errors, no trend, no seasonality |
-| Dynamic Factor | One factor with one lag, no constant |
-| Ridge | Penalty 1.0, no intercept |
+| VAR | One lag, with a constant |
+| Shrinkage VAR | One lag, ridge penalty 1.0 on the slopes, unpenalised constant |
+| Dynamic Factor | One factor with one lag, fitted to standardised series |
+| Ridge | Penalty 1.0, standardised inputs, unpenalised constant |
 | Gradient Boosting | 100 iterations, learning rate 0.05, L2 penalty 1.0 |
 | MLP | One hidden layer |
 | LSTM | One layer, four quarters of input |
@@ -31,15 +33,13 @@ $A$ is row-normalised. In the saved results, the own-country weight in $A$ is cl
 
 ## Training
 
-The neural and graph models minimise mean squared error for 30 epochs with Adam at a learning rate of 0.01. There is no weight decay, early stopping or tuning. Each model is trained with 20 seeds (42 to 61).
+The neural and graph models minimise mean squared error for 30 full-batch steps of Adam at a learning rate of 0.01. There is no weight decay, early stopping or tuning. Inputs are standardised with the training rows of each origin. Each model is trained with 20 seeds (42 to 61).
 
 ## Evaluation
 
-- **Training origins:** 2011Q2 to 2014Q4 at first, then expanding.
-- **Validation origins:** 2015Q1 to 2016Q4. They set the interval widths and choose no parameters. Their outcomes run to 2017Q4, so they overlap the test period.
+- **Information:** at origin t, all inputs and training targets end at quarter t-1.
 - **Test origins:** 2017Q1 to 2025Q3, which gives 35, 34 and 32 origins at horizons of 1, 2 and 4 quarters.
-- **Tests:** Diebold-Mariano with the Harvey-Leybourne-Newbold correction and Bartlett weights with h-1 lags, against ARIMA, ETS, Dynamic Factor, Ridge, Gradient Boosting, LSTM and TCN.
+- **Calibration origins:** 2015Q1 to 2016Q4, only where the outcome falls before 2017Q1. They set the interval widths.
+- **Tests:** Diebold-Mariano on absolute errors averaged over countries and seeds, with the Harvey-Leybourne-Newbold correction and Bartlett weights with h lags.
 - **Confidence intervals:** moving-block bootstrap, 2,000 draws, blocks of four quarters.
-- **Multiple testing:** Benjamini-Hochberg at 5% within each GNN, graph and horizon (140 tests).
-
-The settings are stored in `experiments/results/v2_1/configs/benchmark_engine_v2_1.json`, and the input data hashes in `data/processed/v2/transformation_validation.json`.
+- **Multiple testing:** Benjamini-Hochberg at 5%, separately for 78 primary and 384 secondary tests.

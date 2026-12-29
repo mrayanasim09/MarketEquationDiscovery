@@ -24,4 +24,4 @@ Inputs are standardised with means and standard deviations from the training row
 
 - MLP, ridge and gradient boosting use five values: inflation, energy inflation, inflation volatility over four quarters, total exports and total imports.
 - LSTM, TCN, GCN and Temporal Graph use inflation and energy inflation.
-- The remaining models use inflation only.
+- The time-series models use inflation only, and the constant 2% forecast uses no data.

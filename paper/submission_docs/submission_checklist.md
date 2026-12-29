@@ -1,10 +1,11 @@
 # Submission checklist
 
-- [ ] Benchmark rerun with the corrected graphs
-- [ ] Paper updated with the new results
-- [ ] Result files deposited where readers can download them
-- [ ] Reference list checked against the publishers' records
-- [ ] Response to reviewers updated to match the current paper
+- [x] Benchmark rerun with the corrected graphs
+- [x] Paper updated with the new results
+- [x] Code, including commit `5c5be77`, pushed to the public repository
+- [ ] SSRN entry corrected
+- [x] Result files attached to the v2.2.0 release on GitHub
+- [x] Reference list checked against Crossref, arXiv and publisher pages
 - [ ] Suggested reviewers listed
 - [x] Author contributions, data availability and cover letter included
 
