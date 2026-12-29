@@ -1,18 +1,14 @@
-# Project Roadmap
+# Roadmap
 
-This document outlines the high-level milestones and future directions for the "Graph Neural Networks for Macroeconomic Forecasting" research project.
+## Done
 
-## Completed Milestones
+- **v1.0.0**: first study, with 23 countries and CEPII BACI trade data.
+- **v2.0.0**: new benchmark code that saves every result to file.
+- **v2.1.0**: expanding windows, prediction intervals, eight graphs and Diebold-Mariano tests. Its results contain an error in the trade graphs.
+- **v2.2.0**: corrected benchmark ([protocol](docs/research_protocol_v2_2.md)). The paper reports its results.
 
-- **v1.0.0**: Initial baseline study establishing feasibility. Data ingestion for 23 countries utilizing CEPII BACI.
-- **v2.0.0**: Development of the robust Benchmark Engine, enabling systematic evaluation and reproducible artifact storage.
-- **v2.1.0 (Current Release)**: Final journal submission benchmark. Includes full prospective evaluation with expanding windows, probabilistic forecasting, multi-graph variant analysis, and rigorous statistical testing (Moving-block bootstrap Diebold-Mariano).
+## Next
 
-## Future Work
-
-The following avenues are under consideration for future research extensions:
-
-- **Real-Time Data Integration**: Extending the framework to operate on mixed-frequency datasets and unrevised real-time macroeconomic vintages to simulate operational central bank environments.
-- **Global Panel Expansion**: Scaling the methodology beyond 20 European economies to a comprehensive global panel, incorporating emerging markets and assessing differential network effects.
-- **Alternative GNN Architectures**: Investigating advanced temporal graph methodologies, including dynamic edge weighting and attention mechanisms tailored specifically to macroeconomic transmission channels.
-- **Causal Inference**: Bridging the gap between predictive accuracy and interpretability by incorporating structural causal models into the graph forecasting framework.
+- Test a single hypothesis about import partners on monthly data from 1999 to 2009, which no model here has used. The test will be published before it is run.
+- Add a global VAR and a VAR with a Minnesota prior as comparators.
+- Repeat the benchmark with inflation data as first published, where it is available.

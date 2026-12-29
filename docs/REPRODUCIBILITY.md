@@ -1,49 +1,28 @@
-# Reproducibility Guide
+# Reproducing the results
 
-## Environment Setup
-To ensure exact reproduction of the experimental results, we provide a strict dependency specification. All analyses were conducted using Python 3.10+ within an isolated virtual environment.
-
-### Prerequisites
-- Python 3.10 or higher
-- Git
-
-### Installation Steps
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/rayyanasim/inflation-contagion.git
-   cd inflation-contagion
-   ```
-2. Create and activate a virtual environment:
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-   ```
-3. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-## Execution Protocol
-The experimental pipeline is orchestrated through the main execution script. The pipeline is designed to be transactional and resumable.
-
-### Running the Benchmark
 ```bash
-python -m src.benchmark.run_all
+git clone https://github.com/mrayanasim09/MarketEquationDiscovery
+cd MarketEquationDiscovery
+./reproduce.sh
 ```
-This command initializes the expanding window evaluation protocol, running through 38,380 model fits.
 
-### Expected Outputs
-The pipeline generates the following output directories:
-- `data/processed/`: Contains the cleaned and transformed panel data.
-- `results/forecasts/`: Parquet files containing 781,740 forecast rows.
-- `results/metrics/`: Parquet files with 9,288 metric rows (MAE, RMSE, sMAPE, CRPS).
-- `results/statistics/`: Diebold-Mariano test results (6,720 rows).
+`reproduce.ps1` does the same on Windows. Both need Python 3.12 or newer, install the packages into `.venv`, and run the benchmark that the paper reports (v2.2). It takes under an hour on an Apple Silicon laptop.
 
-## Hash Verification
-To guarantee data integrity, cryptographic hashes (SHA-256) of the input datasets are verified before pipeline execution. If you are using your own local copy of the Eurostat or IMF data, ensure it matches the hashes specified in `config/data_hashes.json`. 
+## What to expect
 
-## Troubleshooting
-- **Statsmodels Convergence Warnings**: When running deterministic baselines (e.g., ARIMA, VAR), you may encounter convergence warnings. This is expected due to the short initial training window (2011Q2-2014Q4). The pipeline handles these gracefully via fallback mechanisms.
-- **Memory Limitations**: Evaluating 20 stochastic seeds across multiple models is computationally intensive. If you experience out-of-memory errors, reduce the number of parallel workers in `config/benchmark.yaml`.
+- Results go to `experiments/results/v2_2/`. The files behind the paper are attached to the [v2.2.0 release](https://github.com/mrayanasim09/MarketEquationDiscovery/releases/tag/v2.2.0).
+- The run stops if results already exist there, or if `src` or `data/processed` has uncommitted changes.
+- File hashes differ between runs even when the forecasts agree, because each file stores its run ID and timestamp.
+- `statsmodels` prints convergence warnings for some models. If a model cannot be fitted, the run uses the persistence forecast and marks the row in the `fallback` column.
 
-For more details on result interpretation, refer to `RESULTS_GUIDE.md`.
+## Rebuilding the paper
+
+With the result files in place:
+
+```bash
+.venv/bin/python -m src.models.paper_figures   # paper/figures/
+.venv/bin/python -m src.models.paper_tables    # tables in paper/manuscript.md
+.venv/bin/python paper/build.py                # LaTeX, PDF and Word; needs pandoc and xelatex
+```
+
+Edit only `paper/manuscript.md`. The build script overwrites the other copies.

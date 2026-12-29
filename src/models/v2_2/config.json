@@ -1,0 +1,26 @@
+{
+  "version": "2.2",
+  "horizons": [1, 2, 4],
+  "seeds": [42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61],
+  "calibration_origins": ["2015Q1", "2016Q4"],
+  "test_origins": ["2017Q1", "2025Q3"],
+  "models": {
+    "classical": ["constant", "persistence", "arima", "var", "shrinkage_var", "ets", "dynamic_factor"],
+    "regression": ["ridge", "gradient_boosting"],
+    "neural": ["mlp", "lstm", "tcn"],
+    "graph": ["gcn", "temporal_graph"]
+  },
+  "parameters": {
+    "constant": {"value": 2.0},
+    "arima": {"max_lags": 4},
+    "var": {"lags": 1},
+    "shrinkage_var": {"penalty": 1.0},
+    "ridge": {"penalty": 1.0},
+    "gradient_boosting": {"max_iter": 100, "learning_rate": 0.05, "l2_regularization": 1.0, "random_state": 0},
+    "network": {"hidden_dim": 16, "epochs": 30, "learning_rate": 0.01}
+  },
+  "graph_variants": ["import_share", "export_share", "undirected", "log_trade", "top_k_incoming", "degree_preserving_random", "uniform", "identity_no_trade"],
+  "comparators": ["constant", "arima", "ets", "dynamic_factor", "ridge", "gradient_boosting", "lstm", "tcn"],
+  "bootstrap": {"block_length": 4, "draws": 2000},
+  "false_discovery_rate": 0.05
+}

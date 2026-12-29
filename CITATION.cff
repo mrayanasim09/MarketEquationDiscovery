@@ -4,10 +4,9 @@ authors:
   - family-names: "Asim"
     given-names: "Rayyan"
     orcid: "https://orcid.org/0009-0005-7280-730X"
-title: "Predicting Inflation Contagion: A Spatio-Temporal Graph Neural Network Approach to Trade-Linked Economies"
-version: "2.1.0"
-date-released: 2026-07-20
-doi: "10.2139/ssrn.7009041"
+title: "Do trade networks help graph neural networks forecast EU inflation? Benchmark code and data"
+version: "2.2.0"
+date-released: 2026-12-29
 url: "https://github.com/mrayanasim09/MarketEquationDiscovery"
 repository-code: "https://github.com/mrayanasim09/MarketEquationDiscovery"
 license: MIT
@@ -21,18 +20,17 @@ keywords:
   - European economies
   - spatio-temporal forecasting
 abstract: >
-  This study forecasts quarterly CPI inflation (year-over-year) for 20 European
-  economies using Graph Neural Networks built on dynamic quarterly trade networks.
-  A prospective expanding-window benchmark (2017Q1–2025Q3) evaluates 13 models
-  across 8 graph adjacency specifications and 3 forecast horizons using
-  39,188 model fits and 783,760 forecast rows.
+  A benchmark of quarterly inflation forecasts for 20 EU countries, with forecast
+  origins from 2017Q1 to 2025Q3. It compares two graph neural networks on trade
+  graphs with the same networks without trade links, with equal weights, and with
+  twelve other models.
 preferred-citation:
   type: article
   authors:
     - family-names: "Asim"
       given-names: "Rayyan"
       orcid: "https://orcid.org/0009-0005-7280-730X"
-  title: "Predicting Inflation Contagion: A Spatio-Temporal Graph Neural Network Approach to Trade-Linked Economies"
+  title: "Predicting Inflation Contagion: A Spatio-Temporal Graph Neural Network Approach to Global Trade"
   journal: "Preprint / Working Paper"
   year: 2026
   doi: "10.2139/ssrn.7009041"

@@ -1,7 +1,27 @@
 import math
+
 import numpy as np
-import pytest
-from src.models.evaluate_benchmark_engine_v2_1 import _dm_hln
+import pandas as pd
+from scipy import stats
+
+from src.models.evaluate_benchmark_engine_v2_1 import (
+    _bh_monotone,
+    _dm_hln,
+    _normal_crps,
+)
+
+
+def test_bh_adjustment_matches_a_worked_example():
+    adjusted = _bh_monotone(pd.Series([0.01, 0.04, 0.03, 0.005]))
+    np.testing.assert_allclose(adjusted, [0.02, 0.04, 0.04, 0.02])
+
+
+def test_crps_matches_its_integral():
+    actual, mean, scale = 1.3, 0.4, 0.8
+    x = np.linspace(-10, 12, 200_001)
+    cdf = stats.norm.cdf(x, mean, scale)
+    integral = np.sum((cdf - (x >= actual)) ** 2) * (x[1] - x[0])
+    np.testing.assert_allclose(_normal_crps(np.array([actual]), np.array([mean]), np.array([scale])), integral, atol=1e-3)
 
 
 # ── DM-HLN statistic ─────────────────────────────────────────────────────────

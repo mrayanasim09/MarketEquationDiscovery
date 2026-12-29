@@ -1,695 +1,440 @@
 ---
-title: "Predicting Inflation Contagion: A Spatio-Temporal Graph Neural Network Approach to Trade-Linked European Economies"
+title: "Temporal Architecture or Trade Topology? A Pseudo-Out-of-Sample Ablation of Spatio-Temporal Graph Neural Networks for EU Inflation Forecasting"
 author:
   - name: Rayyan Asim
     affiliation: Independent Researcher
     email: mrayanasim09@gmail.com
-    orcid: 0000-0003-2461-5638
-date: "2026-07-24"
+    orcid: 0009-0005-7280-730X
+date: "2026-12-29"
 abstract: |
-  This study examines whether trade-network topology provides measurable
-  forecasting gains for quarterly CPI inflation (year-over-year) across
-  20 European economies from 2017Q1 to 2025Q3. We frame the problem as a
-  panel forecasting task on a dynamic directed graph whose edges encode
-  Eurostat Comext bilateral quarterly trade flows, and compare 12 model
-  families --- spanning classical time-series benchmarks, regularised
-  regression, three graph-free neural architectures (MLP, LSTM, TCN), and
-  two graph neural network variants (GCN, Temporal Graph) --- across three
-  forecast horizons (h = 1, 2, 4 quarters). The benchmark is fully
-  prospective: models are trained on 2011Q2--2014Q4, validated on
-  2015Q1--2016Q4, and tested on a strictly out-of-sample expanding window.
-  Eight graph-construction strategies are evaluated for each GNN family,
-  including an *identity (no-trade)* graph that isolates the GNN
-  architecture from graph information. Statistical significance is assessed
-  via the Harvey-Leybourne-Newbold corrected Diebold-Mariano test with
-  Bartlett HAC weighting, moving-block bootstrap confidence intervals, and
-  Benjamini-Hochberg FDR correction over 20 random seeds. The Temporal
-  Graph model with the identity (no-trade) graph achieves the lowest MAE
-  at h = 2 (2.358 pp) and h = 4 (2.840 pp); GCN with identity graph ranks
-  first at h = 1 (1.707 pp). However, no graph model achieves statistically
-  significant superiority over its best non-graph comparator in a majority
-  of seeds after FDR correction, suggesting that the temporal attention
-  mechanism rather than trade-network topology drives any observed gains.
-  These findings caution against attributing forecasting improvements to
-  network spillovers without rigorous ablation against graph-agnostic
-  architectures.
+  We test whether bilateral trade networks help graph neural networks (GNNs) forecast quarterly consumer price inflation in 20 European Union countries. Thirteen model families forecast one, two and four quarters ahead from origins between 2017Q1 and 2025Q3. Two of them, a graph convolutional network and a graph network with an LSTM, are each run on seven trade-based graphs and on an identity graph that contains no trade information. Averaged over the two GNNs, the identity graph has the lowest mean absolute error at every horizon. The margin over the closest trade graph is 0.01 to 0.04 percentage points. The other six trade graphs do worse by more, but a coding error removed almost all of each country's own inflation history from them, so their results do not measure the value of trade links. No GNN beats ARIMA significantly in any of 20 random seeds. At four quarters, a constant forecast of 2% has a lower error than every model we estimate. The benchmark therefore gives no evidence that trade links improve these forecasts, and it does not show that they are uninformative. A corrected rerun is needed to settle that question.
 keywords:
   - inflation forecasting
   - graph neural networks
   - trade networks
-  - spatio-temporal modelling
+  - ablation study
   - Diebold-Mariano test
   - expanding window evaluation
   - macroeconomic panel forecasting
+jel: "C32, C33, C53, E31, E37, F14"
 journal: "International Journal of Forecasting"
-doi: "10.2139/ssrn.7009041"
-repository: "https://github.com/mrayanasim09/MarketEquationDiscovery"
 ---
+
+**JEL Codes:** C32, C33, C53, E31, E37, F14
+
+**Keywords:** inflation forecasting; graph neural networks; trade networks; ablation study; Diebold--Mariano test; expanding window evaluation; macroeconomic panel forecasting
 
 # 1. Introduction
 
-Inflation forecasting is a central challenge for central banks, fiscal authorities,
-and international organisations. Standard univariate and small-system models treat
-each economy in isolation, yet modern supply chains are highly integrated: an
-energy shock in one country propagates through bilateral trade linkages to its
-trade partners, creating inflation spillovers that single-country models cannot
-capture. The post-2021 inflation surge --- driven partly by pandemic supply-chain
-disruptions and partly by energy-price contagion following the Russia-Ukraine war
---- illustrated the limits of country-by-country approaches and renewed interest in
-network-based macroeconomic models.
+Most inflation forecasts treat each economy separately. Supply shocks do not: a price increase in one country raises import costs in the countries that buy from it. Graph neural networks (GNNs) can represent this directly. Countries are nodes, trade flows are weighted edges, and each country's forecast can use the recent inflation of its trading partners.
 
-Graph Neural Networks (GNNs) offer a natural framework for this setting. By
-representing countries as nodes and bilateral trade flows as weighted, directed
-edges, GNNs can, in principle, propagate inflation signals along the trade graph
-and produce cross-country forecasts that respect the topology of global trade.
-However, the empirical evidence on whether graph structure *per se* improves
-macroeconomic forecasting remains thin. Most existing studies either use
-synthetic or financial-market graphs, or compare GNNs only against weaker
-baselines without controlling for the contribution of the GNN *architecture*
-versus the *graph information* (Kawamoto et al., 2018; Zügner et al., 2020).
+A GNN that forecasts well is not evidence that the trade network matters. The same network also contains a nonlinear layer, a set of input features and, in some designs, a recurrent model of time. To separate these, a GNN must be compared with itself after the trade links are removed. We make that comparison by replacing the trade graph with an identity matrix, which leaves the architecture unchanged and removes all cross-country information.
 
-This paper addresses three questions:
+We ask three questions:
 
-1. **Do GNNs outperform classical benchmarks** (ARIMA, VAR, ETS, ridge
-   regression, gradient boosting) in prospective quarterly CPI inflation
-   forecasting for European economies?
-2. **Does trade-network topology add value** beyond what a graph-agnostic neural
-   architecture provides, as revealed by ablation against an *identity
-   (no-trade)* graph?
-3. **Are any performance differences statistically significant** after proper
-   correction for multiple comparisons across 20 random seeds?
+1.  Do GNNs forecast quarterly inflation in EU countries more accurately than ARIMA, exponential smoothing, vector autoregressions, a factor model, ridge regression and gradient boosting?
+2.  Does a trade graph lower the error of a GNN relative to an identity graph?
+3.  Do the differences hold across 20 random seeds after correcting for multiple tests?
 
-Our contributions are:
+The study covers 20 EU member states, quarterly data and forecast targets from 2011Q3 to 2025Q4. The models use only past inflation, energy prices and simple functions of inflation and trade. The results may not carry over to monthly data, other countries or richer predictors.
 
-- A comprehensive, fully reproducible prospective benchmark covering 12 model
-  families, 8 graph variants, 3 horizons, and 20 seeds --- totalling 38,380 model
-  fits and 781,740 forecast rows.
-- The first systematic ablation of GNN graph topology against an identity graph in
-  a macroeconomic forecasting context, disentangling architectural from topological
-  effects.
-- A rigorous statistical testing framework combining Harvey-Leybourne-Newbold DM
-  tests, moving-block bootstrap confidence intervals, and Benjamini-Hochberg FDR
-  correction, with results reported as proportion of seeds significant rather than
-  a binary threshold.
-- Publicly available code, data, and frozen results for exact reproducibility
-  (SHA256-verified), consistent with best practices for forecast benchmark
-  transparency (Makridakis et al., 2022).
+The benchmark contains 13 model families, eight graphs, three horizons and 20 seeds, which gives 39,188 combinations of model, graph, seed, horizon and forecast origin, and 783,760 country forecasts.
 
----
+While revising the paper we found an error in how most of the trade graphs were built (Section 3.3). It affects the comparison in question 2, and the benchmark has not yet been rerun. We report the saved results, state which comparisons the error affects, and list the corrections to earlier drafts in the Appendix.
 
-# 2. Related Literature
+# 2. Related literature
 
-## 2.1 Classical Inflation Forecasting
+## 2.1 Inflation forecasting
 
-The Phillips curve and its variants remain the workhorse of inflation forecasting
-despite well-documented instability (Stock and Watson, 2007). Autoregressive
-models --- ARIMA and ETS --- are competitive short-run benchmarks (Faust and
-Wright, 2013). Vector autoregressions (VAR) extend the framework to multivariate
-settings but are hampered by parameter proliferation in large panels. Regularised
-regression methods, particularly ridge and LASSO, have gained traction as
-high-dimensional alternatives (Garcia-Martos et al., 2015).
+Simple forecasts of inflation are hard to beat. Atkeson and Ohanian (2001) find that Phillips-curve forecasts of US inflation do no better than a naive one, and Stock and Watson (2007) show that US inflation became harder to forecast relative to simple univariate models. Faust and Wright (2013) review the wider evidence.
 
-## 2.2 Neural Networks for Macroeconomic Forecasting
+Vector autoregressions use several series at once but have many parameters in large panels. Bayesian shrinkage reduces that problem (Bańbura et al., 2010; Giannone et al., 2015). Medeiros et al. (2021) find that machine learning methods, random forests in particular, improve US inflation forecasts when many predictors are available. Goulet Coulombe et al. (2022) attribute much of the gain from machine learning in macroeconomic forecasting to nonlinearity.
 
-Recurrent architectures (LSTM, GRU) and temporal convolutional networks (TCN) have
-demonstrated competitive performance in macroeconomic forecasting tasks (Makridakis
-et al., 2018; Hewamalage et al., 2021). However, their advantage over well-tuned
-linear benchmarks is often marginal or horizon-dependent (Medeiros et al., 2021).
-Multi-layer perceptrons provide a useful ablation point: any gain from temporal
-recurrence or graph structure should exceed the MLP baseline.
+Evidence on neural networks is mixed. Makridakis et al. (2018) find that statistical methods outperform machine learning methods on a large set of monthly series. Hewamalage et al. (2021) conclude that recurrent networks are competitive in many situations but do not win everywhere.
 
-## 2.3 Graph Neural Networks in Economics
+## 2.2 Cross-country inflation and trade
 
-The application of GNNs to economic and financial panel data is nascent. Graph
-convolutional networks (GCN; Kipf and Welling, 2017) aggregate neighbour embeddings
-via the normalised adjacency matrix, enabling information propagation across
-the graph. More expressive variants add temporal attention (Li et al., 2018;
-Wu et al., 2019) or gating mechanisms. In economics, GNNs have been applied to
-financial contagion (Cheng and Zhu, 2022), commodity markets (Chen et al., 2023),
-and regional economic forecasting (Wang et al., 2024), but rigorous ablation
-studies are scarce, and the contribution of graph topology versus architecture
-is rarely disentangled.
+Ciccarelli and Mojon (2010) find that a common factor accounts for nearly 70% of the variance of inflation in 22 OECD countries. Auer et al. (2019) study producer prices and attribute half of their global component to international input linkages. Dewachter et al. (2012) estimate a spatial VAR for 11 European countries and find spillovers in inflation, output and interest rates. Their results are similar for weights based on borders, distance and trade.
 
-A recurring concern in the graph learning literature is that null or random graphs
-can match or even exceed structurally meaningful graphs when the GNN architecture
-itself provides implicit regularisation or pattern-matching capacity. Kawamoto
-et al. (2018) show that GCN-style architectures can learn classification rules
-that are largely independent of edge information under certain conditions. Zugner
-et al. (2020) demonstrate that graph structure can be adversarially irrelevant
-to GNN performance. These theoretical findings motivate our identity-graph
-ablation as a rigorous control for architectural versus topological effects.
+The global VAR of Pesaran et al. (2004) links each country to a weighted average of foreign variables, usually with trade weights. It is the closest linear counterpart to a GNN on a trade graph. We do not estimate one. Our cross-country linear comparators are a VAR, a ridge-shrinkage VAR and a dynamic factor model, and none of them uses trade weights. Panel VARs are a further alternative (Canova and Ciccarelli, 2013).
 
-## 2.4 Trade-Network Spillovers
+Two forecasting studies compare trade weights with other weights. Martin and Crespo Cuaresma (2017) find that global VARs with trade weights forecast worse than versions with financial or distance weights. Kabukçuoğlu and Martínez-García (2018) find that foreign inflation improves inflation forecasts for 14 advanced economies, and that no weighting scheme does consistently better than equal weights. Nason and Palasciano (2025) forecast UK consumer prices with network autoregressions built on randomly generated networks and report gains over standard benchmarks. A useful forecast from a network model is therefore not evidence for the particular network used.
 
-Bilateral trade linkages are well-established channels for inflation transmission.
-Calvo and Reinhart (2002) and subsequent literature document cross-country
-co-movement in inflation that correlates with trade intensity. Forbes and Warnock
-(2012) and Miranda-Agrippino and Rey (2021) emphasise global common factors.
-Bayoumi et al. (2023) show that supply-chain positions --- measurable from
-bilateral trade data --- predict CPI deviations at the country level. Our study
-provides the first systematic GNN-based test of whether these linkages improve
-*out-of-sample forecasting accuracy* at quarterly horizons.
+## 2.3 Graph neural networks
 
----
+A graph convolutional network averages the features of a node's neighbours, with weights from an adjacency matrix, and passes the result through a learned layer (Kipf and Welling, 2017). Spatio-temporal versions add a recurrent or convolutional model of time (Li et al., 2018; Wu et al., 2021). Kawamoto et al. (2018) analyse an untrained GNN and ask how much of its performance on graph partitioning comes from the architecture and how much from training. We ask a related question about forecasting: how much comes from the architecture and how much from the edges.
+
+## 2.4 Why trade links might help
+
+If country $i$ imports from country $j$, higher prices in $j$ raise costs in $i$, and the effect should grow with $j$'s share of $i$'s imports. Input-output linkages can pass the same shock on to further countries with a delay. A factor model captures shocks that are common to all countries but gives them no bilateral structure. A GNN with import-share weights lets each country respond to its own suppliers. That is the channel this paper sets out to test.
 
 # 3. Data
 
-## 3.1 Country Panel
+## 3.1 Countries and variables
 
-The panel comprises 20 European economies: Austria (AUT), Belgium (BEL),
-Bulgaria (BGR), Cyprus (CYP), Czech Republic (CZE), Germany (DEU), Denmark (DNK),
-Estonia (EST), Finland (FIN), France (FRA), Greece (GRC), Croatia (HRV),
-Hungary (HUN), Ireland (IRL), Italy (ITA), Lithuania (LTU), Luxembourg (LUX),
-Latvia (LVA), Malta (MLT), and the Netherlands (NLD). All are EU member states
-with comparable statistical reporting standards, minimising measurement
-heterogeneity.
+The panel covers Austria (AUT), Belgium (BEL), Bulgaria (BGR), Croatia (HRV), Cyprus (CYP), Czechia (CZE), Denmark (DNK), Estonia (EST), Finland (FIN), France (FRA), Germany (DEU), Greece (GRC), Hungary (HUN), Ireland (IRL), Italy (ITA), Latvia (LVA), Lithuania (LTU), Luxembourg (LUX), Malta (MLT) and the Netherlands (NLD).
 
-## 3.2 Macroeconomic Variables
+The target is the year-over-year percentage change in the quarterly average of the harmonised index of consumer prices (HICP), from Eurostat. The models use the following inputs:
 
-The target variable is quarterly CPI inflation measured as the year-over-year
-percentage change in the harmonised index of consumer prices (HICP), sourced from
-Eurostat and the IMF International Financial Statistics (IFS). The predictor
-feature set --- denoted `cpi_energy_volatility_trade_exposure` --- comprises:
+- **Inflation:** the country's own year-over-year HICP inflation.
+- **Energy inflation:** the year-over-year change in the HICP for electricity, gas and other fuels (COICOP 04.5).
+- **Inflation volatility:** the standard deviation of the country's inflation over the last four quarters.
+- **Trade exposure:** total exports to, and total imports from, the other 19 countries, in euros.
 
-- **CPI (YoY, quarterly):** Own-lagged inflation for each country.
-- **Energy price index:** Eurostat energy component of HICP, capturing common
-  commodity-price shocks.
-- **CPI volatility:** Rolling standard deviation of own inflation, proxying
-  uncertainty.
-- **Trade exposure:** Import share of GDP, capturing openness to external price
-  pressures.
+Ridge regression, gradient boosting and the MLP use all five values. The LSTM, the TCN and both GNNs use inflation and energy inflation only. The remaining models use inflation only.
 
-The dataset spans 2011Q2 to 2025Q3 (170 observations per country, 3,400 panel
-observations). Selected descriptive statistics are provided in Table 1; full
-country-level statistics are provided in the online supplementary material.
+**Table 1: Year-over-year HICP inflation, 2011Q3--2025Q4 (percent)**
 
-**Table 1: Dataset Summary (Selected Countries)**
+<!-- table 1 -->
 
-| Country | Total Obs | Train | Val | Test | Mean CPI (pp) | Std CPI (pp) |
-|---------|-----------|-------|-----|------|---------------|--------------|
-| AUT | 170 | 45 | 24 | 101 | 2.93 | 2.44 |
-| DEU | 170 | 45 | 24 | 101 | 2.41 | 2.39 |
-| EST | 170 | 45 | 24 | 101 | 4.25 | 5.26 |
-| FRA | 170 | 45 | 24 | 101 | 1.88 | 1.82 |
-| GRC | 170 | 45 | 24 | 101 | 1.36 | 2.90 |
-| HUN | 170 | 45 | 24 | 101 | 4.70 | 5.64 |
-| ITA | 170 | 45 | 24 | 101 | 1.97 | 2.68 |
-| NLD | 170 | 45 | 24 | 101 | 2.68 | 2.94 |
-| *Panel mean* | 170 | 45 | 24 | 101 | *2.74* | *3.22* |
+| Country | Quarters | Mean | Std. dev. | Min | Max |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| AUT | 58 | 2.94 | 2.43 | 0.62 | 11.09 |
+| DEU | 58 | 2.41 | 2.38 | -0.60 | 10.81 |
+| EST | 58 | 4.26 | 5.23 | -1.44 | 24.14 |
+| FRA | 58 | 1.89 | 1.81 | -0.24 | 7.00 |
+| GRC | 58 | 1.38 | 2.89 | -2.22 | 11.54 |
+| HUN | 58 | 4.68 | 5.60 | -0.95 | 25.88 |
+| ITA | 58 | 2.00 | 2.67 | -0.39 | 12.50 |
+| NLD | 58 | 2.69 | 2.92 | -0.47 | 14.11 |
+| All 20 countries, pooled | 1160 | 2.60 | 3.49 | -2.32 | 25.88 |
 
-*Notes: CPI is year-over-year HICP percentage change. Sources: Eurostat, IMF IFS.*
+<!-- end table 1 -->
 
-## 3.3 Bilateral Trade Graph
+*Notes: Each quarter is counted once per country. Eight of the 20 countries are shown. Source: Eurostat.*
 
-Quarterly bilateral trade flows are sourced from Eurostat Comext. Each quarter,
-a 20 x 20 directed adjacency matrix A(t) is constructed where entry A(i,j) =
-exports from country i to country j, expressed in millions of euros.
-Eight graph-construction variants are studied:
+All data are final revised releases. HICP is seldom revised by much, but trade data are, so the exercise is not a real-time evaluation (Stark and Croushore, 2002).
 
-| Variant | Construction |
-|---------|-------------|
-| `directed_trade` | Raw export values, row-normalised |
-| `log_trade` | Log-transformed exports, row-normalised |
-| `import_dependence` | A(i,j) = imports of i from j / total imports of i |
-| `top_k_incoming` | Retain only top-3 import partners per country |
-| `reversed` | Transpose of directed_trade (import perspective) |
-| `undirected` | Symmetrised: (A + A') / 2 |
-| `degree_preserving_random` | Random rewiring preserving degree sequence |
-| `identity_no_trade` | Identity matrix (no trade edges; architecture ablation) |
+## 3.2 Sample
 
-The `identity_no_trade` variant is the critical ablation: any model using it
-cannot leverage cross-country trade signals, so outperformance of trade-graph
-variants *over* this baseline would isolate the contribution of graph topology
-from the contribution of the GNN architecture itself.
+Quarterly inflation is available from 2011Q1 because the source files start in 2010 and a year-over-year change needs four earlier quarters. The first forecast origin is 2011Q2. Origins are divided into training (2011Q2--2014Q4), validation (2015Q1--2016Q4) and test (2017Q1--2025Q3) periods. The test period has 35 origins at $h = 1$, 34 at $h = 2$ and 32 at $h = 4$.
 
-## 3.4 Data Integrity
+## 3.3 Trade graphs
 
-| Artefact | SHA256 (first 16 hex) |
-|----------|-----------------------|
-| Processed samples | `40af80c0...` |
-| `forecasts.parquet` (781,740 rows) | `f988dfb1...` |
-| `metrics.parquet` (9,288 rows) | `231b349f...` |
-| `dm_tests.parquet` (6,720 rows) | `a57490a0...` |
+Monthly bilateral exports from Eurostat Comext are summed to quarters. For each quarter, entry $A_{ij}$ is the value of exports from country $i$ to country $j$ in euros. Table 2 lists the eight graphs built from these matrices. Each is row-normalised, so row $i$ holds the weights that country $i$ places on the inputs of other countries.
 
-Full hashes are available in the public repository.
+**Table 2: Graph construction**
 
----
+| Graph | Weight that country $i$ places on country $j$ |
+|:---|:----------------------------------------------------|
+| `directed_trade` | Exports from $i$ to $j$ |
+| `log_trade` | $\log(1 + \text{exports from } i \text{ to } j)$ |
+| `import_dependence` | Exports from $i$ to $j$, divided by total imports of $j$ |
+| `top_k_incoming` | Exports from $i$ to $j$, kept only if $i$ is among the five largest suppliers of $j$ |
+| `reversed` | Imports of $i$ from $j$ |
+| `undirected` | Exports plus imports between $i$ and $j$ |
+| `degree_preserving_random` | Export values shuffled at random among existing links |
+| `identity_no_trade` | None; each country uses only its own inputs |
 
-# 4. Methodology
+Only `reversed` gives the import shares described in Section 2.4. The names `import_dependence` and `top_k_incoming` suggest an importer's view, but in both cases each row describes a country's export destinations.
 
-## 4.1 Evaluation Protocol
+**An error in the saved results.** Each graph should also keep a country's own inputs through a self-loop. The code added a self-loop of 1 to the unnormalised weights. In five trade graphs those weights are in euros, so after normalisation the median own-country weight was about $10^{-10}$. In `log_trade` it was 0.003. These six graphs therefore forecast a country's inflation almost entirely from other countries' data. The exceptions are `import_dependence`, whose weights are shares and whose median own-country weight was 0.67, and the identity graph, where it is 1. The code has been corrected. All results below predate the correction.
 
-All models are evaluated under a strict **expanding-window prospective design**:
+## 3.4 Files
 
-- **Training:** 2011Q2--2014Q4 (initial window, 14 quarters; expanded forward each step)
-- **Validation:** 2015Q1--2016Q4 (8 quarters; used for hyperparameter selection only)
-- **Test:** 2017Q1--2025Q3 (35 quarters; no re-tuning or re-selection after lock-in)
+| File | Rows | SHA-256 (first 16 characters) |
+|:---|---:|:---|
+| `forecast_samples.csv` | 3,400 | `40af80c02a3338ef` |
+| `forecasts.parquet` | 783,760 | `363e6994d44b575a` |
+| `metrics.parquet` | 9,312 | `22bd6677c9a89d5d` |
+| `dm_tests.parquet` | 6,720 | `d2d383a021dcb877` |
 
-At each test origin t, the model observes all data up to t-1, produces forecasts
-at h = 1, 2, 4 quarters ahead, and the training window expands by one quarter.
-This design prevents any form of look-ahead bias and mirrors the information
-constraints of real-time forecasters.
+# 4. Methods
 
-We note that the initial training window of 14 quarters is short relative to
-the number of parameters in the neural and GNN models (hundreds to thousands),
-which means early-window model fits may be systematically undertrained. This
-structural asymmetry is acknowledged explicitly in the limitations (Section 6.4).
+## 4.1 Evaluation design
 
-## 4.2 Model Families
+The evaluation is pseudo-out-of-sample with an expanding window. At origin $t$, model inputs end at $t-1$, and each model forecasts inflation in quarter $t+h$ for $h = 1, 2, 4$. The label $h = 1$ therefore refers to a target two quarters after the last observed inflation rate.
 
-**Table 2: Model Configurations**
+Every model is re-estimated at every test origin. At the first one, the GCN has 23 training quarters at $h = 1$, 22 at $h = 2$ and 20 at $h = 4$. By the last origin these grow to 57, 55 and 51. The other learned models have three fewer because they need four quarters of input history.
 
-| Family | Model | Selected Hyperparameters |
-|--------|-------|--------------------------|
-| Baselines | Persistence | Last observed CPI YoY |
-| | ARIMA | Order (1,0,0) |
-| | VAR | Lag 1 |
-| | ETS | No trend, no seasonal |
-| | Dynamic Factor | 1 factor, error order 0 |
-| Regularised ML | Ridge | penalty = 1.0 |
-| | Gradient Boosting | lr = 0.05, 100 estimators, L2 = 1.0 |
-| Graph-free Neural | MLP | hidden = 16, lr = 0.01, 30 epochs |
-| | LSTM | hidden = 16, lr = 0.01, 30 epochs |
-| | TCN | hidden = 16, lr = 0.01, 30 epochs |
-| Graph Neural | GCN | hidden = 16, lr = 0.01, 30 epochs |
-| | Temporal Graph | hidden = 16, lr = 0.01, 30 epochs |
+The learned models have a small advantage in information. Their training targets run up to quarter $t$, while the classical models see inflation only up to $t-1$. This favours ridge regression, gradient boosting and all neural and graph models.
 
-Neural and graph models are trained with 20 random seeds (42--61) to quantify
-estimation uncertainty. Total benchmark: **38,380 model fits**, **781,740
-forecast rows**.
+No model was tuned. Each has a single configuration, fixed in advance (Table 3). The validation period was used only to set the width of the prediction intervals.
 
-We note that all five neural architectures share identical hyperparameters to
-ensure a controlled comparison of *architecture* rather than *tuning effort*. A
-limitation of this design is that any individual architecture may be suboptimally
-tuned relative to its true capacity; this is discussed further in Section 6.4.
+## 4.2 Models
 
-## 4.3 GNN Architecture
+**Table 3: Model configurations**
 
-**Graph Convolutional Network (GCN)** follows Kipf and Welling (2017):
+| Group | Model | Configuration |
+|:---|:---|:---------------------------------------|
+| Time series | Persistence | Last observed inflation rate |
+| | ARIMA | AR($p$), with $p \le 4$ chosen by AIC |
+| | ETS | Additive errors, no trend, no seasonality |
+| | VAR | Lag 1, 20 countries |
+| | BVAR | Lag 1, 20 countries, ridge penalty 1.0, no intercept |
+| | Dynamic Factor | One factor with one lag |
+| Regression | Ridge | Penalty 1.0, no intercept |
+| | Gradient Boosting | 100 iterations, learning rate 0.05, L2 penalty 1.0 |
+| Neural, no graph | MLP | 1 hidden layer |
+| | LSTM | 1 layer, four quarters of input |
+| | TCN | 2 convolutions, four quarters of input |
+| Graph | GCN | 1 graph convolution, one quarter of input |
+| | Temporal Graph | 1 graph convolution and an LSTM, four quarters of input |
 
-$$\mathbf{H}^{(l+1)} = \sigma\!\left(\tilde{\mathbf{D}}^{-1/2}\tilde{\mathbf{A}}\,\tilde{\mathbf{D}}^{-1/2}\mathbf{H}^{(l)}\mathbf{W}^{(l)}\right)$$
+The five neural and graph models have hidden size 16 and are trained for 30 epochs with the Adam optimiser at a learning rate of 0.01. They range from 65 parameters (GCN) to 2,241 (Temporal Graph). Each is trained with 20 random seeds (42 to 61). Using the same settings for all of them keeps the comparison simple, but none of them is shown at its best.
 
-where $\tilde{\mathbf{A}} = \mathbf{A} + \mathbf{I}$ is the self-looped adjacency,
-$\tilde{\mathbf{D}}$ its degree matrix, and $\mathbf{W}^{(l)}$ are learnable
-weight matrices. Two graph convolutional layers are applied, followed by a linear
-readout over node embeddings.
+The model labelled BVAR is a first-order VAR estimated with a ridge penalty. All coefficients shrink towards zero, not towards a random walk, so it is not a VAR with a Minnesota prior (Litterman, 1986). Neither it nor the ridge regression has an intercept, which pulls their forecasts towards zero. Both should be read as weak comparators.
 
-**Temporal Graph** extends GCN with a temporal self-attention module applied over
-the sequence of per-origin node embeddings:
+The dynamic factor model returned the persistence forecast at five origins (2022Q2 to 2023Q2) at every horizon. The code falls back to persistence when estimation fails, which is the likely cause.
 
-$$\mathbf{z}_i = \sum_{t'} \alpha_{t,t'}\,\mathbf{h}_i^{(t')}$$
+## 4.3 Graph models
 
-where $\alpha_{t,t'} = \mathrm{softmax}(\mathbf{q}_t \cdot \mathbf{k}_{t'} / \sqrt{d})$.
-A linear layer maps the attended embedding to the final scalar forecast.
+The GCN applies one graph convolution to the latest available inputs:
 
-## 4.4 Statistical Testing Framework
+$$\mathbf{H} = \mathrm{ReLU}\!\left(\tilde{\mathbf{A}}\mathbf{X}\mathbf{W}\right), \qquad \hat{\mathbf{y}} = \mathbf{H}\mathbf{v},$$
 
-For each (model, graph variant, comparator, horizon) pair, we test whether the
-graph model produces statistically smaller forecast errors using the following
-procedure:
+where $\tilde{\mathbf{A}}$ is the row-normalised graph, $\mathbf{X}$ holds the two inputs for the 20 countries, and $\mathbf{W}$ and $\mathbf{v}$ are learned. Intercepts are omitted from the notation.
 
-1. **Diebold-Mariano test** with the Harvey, Leybourne and Newbold (1997)
-   small-sample finite-horizon correction.
-2. **Bartlett HAC weighting** to account for serial correlation in loss
-   differentials across the expanding test window.
-3. **Moving-block bootstrap** (1,000 resamples, block length 4 quarters) for
-   confidence interval construction that respects temporal dependence.
-4. **Benjamini-Hochberg FDR correction** at q = 0.05 across all simultaneous
-   comparisons within each (model, variant, horizon) group.
+The Temporal Graph model applies the same convolution to each of the last four quarters, using the trade graph of that quarter, and passes the sequence for each country to an LSTM. A linear layer turns the final LSTM state into the forecast. The model has no attention mechanism.
 
-Because neural and GNN models are estimated with 20 random seeds, we report
-results as the **proportion of seeds for which the BH-corrected p-value < 0.05
-and the loss differential favours the graph model**. We adopt two interpretive
-thresholds: a *majority* threshold (> 50% of seeds significant) as the primary
-criterion for "consistent" evidence, and a *supermajority* threshold (> 75%
-of seeds) as a secondary criterion for "strong" evidence. We deliberately do not
-require unanimity across all 20 seeds, as any stochastic difference in
-initialisation can preclude unanimity even when the population-level effect is
-real and the statistical power per seed is high. Where proportion-of-seeds
-results are informative, they are reported alongside the point-forecast rankings.
+With the identity graph, $\tilde{\mathbf{A}} = \mathbf{I}$. The GCN then becomes a pooled neural network on each country's own inputs, and the Temporal Graph model becomes a pooled LSTM with an extra input layer.
 
----
+## 4.4 Prediction intervals
+
+Intervals are normal and centred on the point forecast. Each model has one standard deviation, estimated from its validation errors and used at every horizon. The BVAR intervals are an exception: they use a value of 1.05 that no validation run produced. The validation estimate is 1.086, which would change the BVAR's CRPS to 1.951, 3.408 and 5.862.
+
+## 4.5 Statistical tests
+
+We compare each GNN with seven models: ARIMA, ETS, Dynamic Factor, Ridge, Gradient Boosting, LSTM and TCN. Persistence, the MLP, the VAR and the BVAR are not included. For each graph, seed and horizon, we average absolute errors over countries at each origin and apply the test of Diebold and Mariano (1995) with the small-sample correction of Harvey et al. (1997). The variance uses Bartlett weights with $h-1$ lags. Confidence intervals come from a moving-block bootstrap with 2,000 draws and blocks of four quarters.
+
+P-values are adjusted with the method of Benjamini and Hochberg (1995) at a 5% rate. The adjustment is made within each combination of GNN, graph and horizon, which contains 140 tests (20 seeds and seven comparators). We report the number of seeds in which the GNN has a significantly lower error, and call a result consistent if that number exceeds 10.
+
+Seeds share the same data, so agreement across seeds measures sensitivity to initialisation. It does not add evidence about new data. We also did not test the trade graphs against the identity graph directly.
 
 # 5. Results
 
-## 5.1 Point Forecast Accuracy
+## 5.1 Point forecasts
 
-**Table 3: Main Results --- MAE and RMSE by Model and Horizon** *(lower is better)*
+**Table 4: MAE and RMSE by model (percentage points)**
 
-| Model | Graph Variant | H=1 MAE | H=2 MAE | H=4 MAE | H=1 RMSE | H=2 RMSE | H=4 RMSE |
-|-------|--------------|---------|---------|---------|----------|----------|----------|
-| **GCN** | **identity_no_trade** | **1.707** | 2.499 | 3.668 | 2.750 | 4.249 | 6.164 |
-| ARIMA | --- | 1.751 | **2.433** | 3.382 | 2.884 | 3.990 | 5.489 |
-| TCN | --- | 1.770 | 2.813 | 3.610 | 2.953 | 4.857 | 5.833 |
-| MLP | --- | 1.774 | 2.673 | 3.970 | 2.813 | 4.471 | 6.564 |
-| Persistence | --- | 1.783 | 2.508 | 3.566 | 2.901 | 4.034 | 5.663 |
-| ETS | --- | 1.783 | 2.508 | 3.566 | 2.901 | 4.035 | 5.664 |
-| Gradient Boosting | --- | 1.892 | 2.940 | 3.983 | 3.116 | 4.556 | 5.769 |
-| Dynamic Factor | --- | 1.920 | 2.618 | 3.758 | 2.983 | 4.141 | 5.871 |
-| **Temporal Graph** | **identity_no_trade** | 1.999 | **2.358** | **2.840** | 3.604 | 4.141 | 4.831 |
-| LSTM | --- | 2.183 | 2.485 | 2.968 | 3.768 | 4.284 | 4.952 |
-| Ridge | --- | 2.420 | 3.381 | 4.502 | 3.152 | 4.982 | 6.781 |
-| VAR | --- | 3.047 | 5.174 | 8.973 | 4.524 | 7.923 | 14.089 |
+<!-- table 4 -->
 
-*Notes: Values are mean absolute error / root mean squared error in percentage points.
-Results for neural and GNN models are averaged over 20 random seeds.
-Best values per horizon in bold. MAE and RMSE are computed separately from
-point forecasts; CRPS (probabilistic) values are reported in Table 4.*
+| Model | MAE h=1 | MAE h=2 | MAE h=4 | RMSE h=1 | RMSE h=2 | RMSE h=4 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ARIMA | **1.699** | 2.494 | 3.716 | **2.736** | 4.156 | 6.377 |
+| GCN (no-trade) | 1.707 | 2.499 | 3.668 | 2.750 | 4.248 | 6.164 |
+| TCN | 1.770 | 2.813 | 3.610 | 2.953 | 4.856 | 5.833 |
+| MLP | 1.774 | 2.673 | 3.970 | 2.813 | 4.471 | 6.564 |
+| Persistence | 1.783 | 2.507 | 3.566 | 2.901 | **4.034** | 5.663 |
+| ETS | 1.783 | 2.508 | 3.566 | 2.901 | 4.035 | 5.664 |
+| Gradient Boosting | 1.892 | 2.940 | 3.983 | 3.116 | 4.556 | 5.769 |
+| Dynamic Factor | 1.920 | 2.618 | 3.758 | 2.983 | 4.140 | 5.871 |
+| Temporal Graph (no-trade) | 1.999 | **2.358** | **2.840** | 3.604 | 4.140 | **4.831** |
+| LSTM | 2.183 | 2.485 | 2.967 | 3.768 | 4.284 | 4.952 |
+| BVAR | 2.341 | 3.857 | 6.312 | 3.534 | 5.947 | 10.213 |
+| Ridge | 2.420 | 3.381 | 4.502 | 3.152 | 4.982 | 6.780 |
+| VAR | 3.046 | 5.174 | 8.973 | 4.524 | 7.923 | 14.088 |
 
-Key observations:
+<!-- end table 4 -->
 
-- At **h = 1**, GCN with `identity_no_trade` achieves the lowest MAE (1.707 pp),
-  narrowly ahead of ARIMA (1.751 pp). However, GCN's RMSE is notably higher
-  than ARIMA's (2.750 vs 2.884 is close), suggesting comparable absolute accuracy
-  with some large-error episodes.
-- At **h = 2**, Temporal Graph with `identity_no_trade` ranks first (MAE = 2.358 pp),
-  7% better than ARIMA (2.433 pp) and well ahead of all other models.
-- At **h = 4**, Temporal Graph with `identity_no_trade` retains first place
-  (MAE = 2.840 pp), a 16% improvement over ARIMA (3.382 pp) and representing
-  the most substantive gain observed.
-- **Critically**, the best-performing GNN at every horizon uses the *identity
-  (no-trade)* graph, indicating trade-network topology is not responsible for
-  observed outperformance.
+*Notes: Neural and graph models are averaged over 20 seeds. GNNs use the identity graph. Lowest value in each column in bold.*
 
-## 5.2 Ablation: Graph Topology versus Architecture
+At $h = 1$, ARIMA (1.699) and the GCN (1.707) have nearly the same MAE. At $h = 2$, the Temporal Graph model has the lowest MAE (2.358), 5% below ARIMA (2.494). At $h = 4$ it is 24% below ARIMA (2.840 against 3.716). No GNN is significantly better than ARIMA in any seed, and the GCN is significantly worse in one seed at $h = 1$.
 
-**Table 4 (Ablation): Graph Variant Performance Aggregated Across GNN Families**
+The low error at $h = 4$ is not specific to the graph model. The LSTM, which has no graph, is second at 2.967, and the remaining models are at 3.566 or higher.
 
-| Graph Variant | H=1 MAE | H=2 MAE | H=4 MAE | H=1 CRPS | H=2 CRPS | H=4 CRPS |
-|--------------|---------|---------|---------|----------|----------|----------|
+A constant forecast of 2% puts these numbers in context. It has an MAE of 2.478, 2.528 and 2.631 at $h = 1, 2, 4$. It does worse than 12 of the 13 models at $h = 1$ and better than all 13 at $h = 4$. We added this benchmark after seeing the results, and it is not part of the tests.
+
+## 5.2 Trade graphs against the identity graph
+
+**Table 5: Results by graph, averaged over the two GNNs**
+
+<!-- table 5 -->
+
+| Graph | MAE h=1 | MAE h=2 | MAE h=4 | CRPS h=1 | CRPS h=2 | CRPS h=4 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `identity_no_trade` | **1.853** | **2.428** | **3.254** | **1.530** | **2.071** | **2.854** |
-| `directed_trade` | 2.027 | 2.498 | 3.370 | 1.660 | 2.112 | 2.951 |
-| `log_trade` | 2.063 | 2.511 | 3.371 | 1.691 | 2.120 | 2.947 |
-| `reversed` | 2.043 | 2.517 | 3.399 | 1.674 | 2.130 | 2.980 |
+| `import_dependence` | 1.872 | 2.438 | 3.298 | 1.540 | 2.074 | 2.895 |
+| `directed_trade` | 2.027 | 2.498 | 3.369 | 1.660 | 2.112 | 2.951 |
 | `undirected` | 2.039 | 2.512 | 3.388 | 1.670 | 2.125 | 2.968 |
-| `import_dependence` | 2.046 | 2.551 | 3.396 | 1.681 | 2.169 | 2.983 |
-| `degree_preserving_random` | 2.123 | 2.564 | 3.382 | 1.749 | 2.173 | 2.961 |
-| `top_k_incoming` | 2.261 | 2.670 | 3.361 | 1.878 | 2.275 | 2.943 |
+| `reversed` | 2.043 | 2.517 | 3.399 | 1.674 | 2.130 | 2.980 |
+| `log_trade` | 2.062 | 2.509 | 3.369 | 1.690 | 2.118 | 2.945 |
+| `top_k_incoming` | 2.079 | 2.551 | 3.306 | 1.710 | 2.168 | 2.898 |
+| `degree_preserving_random` | 2.123 | 2.564 | 3.382 | 1.749 | 2.172 | 2.961 |
 
-*Notes: Values averaged across GCN and Temporal Graph families, across 20 seeds.
-CRPS = Continuous Ranked Probability Score (probabilistic accuracy).*
+<!-- end table 5 -->
 
-The `identity_no_trade` variant --- which encodes no trade information --- is the
-best-performing graph construction across all horizons, in both point (MAE) and
-probabilistic (CRPS) accuracy. The gap is consistent: at h = 2, the identity
-graph outperforms the next-best trade variant (`directed_trade`, MAE = 2.498) by
-approximately 3%. This pattern strongly implicates the GNN architecture's
-temporal attention mechanism, rather than trade-graph topology, as the driver of
-any marginal improvement over simpler baselines.
+*Notes: Averages over the GCN and the Temporal Graph model and over 20 seeds. Six trade graphs are affected by the error in Section 3.3; `import_dependence` and the identity graph kept each country's own inputs.*
 
-## 5.3 Probabilistic Forecast Accuracy
+The identity graph has the lowest average MAE and CRPS at every horizon. The closest trade graph is `import_dependence`, whose MAE is higher by 0.020, 0.010 and 0.045. For the GCN alone, `import_dependence` has a slightly lower MAE than the identity graph at $h = 2$ (2.497 against 2.499) and a slightly lower CRPS at $h = 1$ and $h = 2$.
 
-**Table 5: Probabilistic Results --- CRPS by Model and Horizon** *(lower is better)*
+At $h = 1$ and $h = 2$ the other six graphs are clearly worse: their MAE exceeds that of the identity graph by 0.17 to 0.27 and by 0.07 to 0.14. These are the six graphs that lost almost all of each country's own inputs. The pattern is what one would expect if own history matters and was removed. It says little about whether trade weights help once own history is kept.
 
-| Model | Graph Variant | H=1 CRPS | H=2 CRPS | H=4 CRPS | H=2 Cov-80 | H=4 Cov-80 |
-|-------|--------------|---------|---------|---------|------------|------------|
-| **GCN** | **identity_no_trade** | **1.378** | 2.131 | 3.257 | 0.552 | 0.481 |
-| ARIMA | --- | 1.459 | **2.094** | **3.013** | 0.556 | 0.480 |
-| MLP | --- | 1.444 | 2.300 | 3.553 | 0.497 | 0.399 |
-| TCN | --- | 1.477 | 2.466 | 3.210 | 0.512 | 0.421 |
-| Persistence | --- | 1.480 | 2.153 | 3.179 | 0.531 | 0.458 |
-| ETS | --- | 1.481 | 2.153 | 3.179 | 0.529 | 0.463 |
-| **Temporal Graph** | **identity_no_trade** | 1.682 | **2.010** | **2.451** | 0.576 | 0.522 |
-| LSTM | --- | 1.842 | 2.129 | 2.581 | 0.517 | 0.485 |
+![Mean absolute error by graph and horizon, averaged over the two GNNs and 20 seeds. Lighter cells are more accurate.](experiments/results/v2_1/manuscript/graph_variant_heatmap.png){#fig:heatmap width=85%}
 
-*Notes: CRPS is the continuous ranked probability score; lower is better.
-Cov-80 = empirical coverage of 80% prediction intervals (target: 0.80).
-Note that MAE and CRPS are distinct loss functions; any apparent similarity
-in magnitude between MAE and CRPS values for a given model should be
-verified against the source data (see data availability statement).*
+## 5.3 Probabilistic forecasts
 
-80% prediction interval coverage is substantially below the nominal level
-for all models (target 0.80; observed 0.50--0.58), consistent with the
-short panel and bootstrap-based interval construction typical for neural
-network ensembles in this setting. Calibration improvements represent a
-clear avenue for future work.
+**Table 6: CRPS and coverage of 80% intervals**
 
-## 5.4 Statistical Significance
+<!-- table 6 -->
 
-We report the proportion of seeds (out of 20) for which the BH-corrected
-DM test favours the graph model (loss differential < 0, BH p < 0.05).
+| Model | CRPS h=1 | CRPS h=2 | CRPS h=4 | Cov-80 h=1 | Cov-80 h=2 | Cov-80 h=4 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ARIMA | 1.397 | 2.145 | 3.328 | 0.634 | 0.532 | 0.442 |
+| GCN (no-trade) | **1.378** | 2.131 | 3.257 | 0.618 | 0.552 | 0.481 |
+| TCN | 1.477 | 2.466 | 3.210 | 0.616 | 0.512 | 0.421 |
+| MLP | 1.444 | 2.300 | 3.553 | 0.587 | 0.497 | 0.399 |
+| Persistence | 1.480 | 2.153 | 3.179 | 0.616 | 0.531 | 0.458 |
+| ETS | 1.481 | 2.153 | 3.179 | 0.616 | 0.529 | 0.463 |
+| Gradient Boosting | 1.579 | 2.560 | 3.542 | 0.613 | 0.485 | 0.348 |
+| Dynamic Factor | 1.574 | 2.230 | 3.317 | 0.573 | 0.496 | 0.387 |
+| Temporal Graph (no-trade) | 1.682 | **2.010** | **2.451** | 0.624 | 0.576 | 0.522 |
+| LSTM | 1.842 | 2.129 | 2.581 | 0.551 | 0.517 | 0.485 |
+| BVAR | 1.959 | 3.419 | 5.873 | 0.487 | 0.371 | 0.347 |
+| Ridge | 1.993 | 2.950 | 4.073 | 0.283 | 0.263 | 0.255 |
+| VAR | 3.139 | 4.337 | 7.128 | 0.980 | 0.906 | 0.792 |
 
-**No graph model achieves majority-seed consistent superiority** over its
-best non-graph comparator. Selected notable results:
+<!-- end table 6 -->
 
-| Graph Model | Graph Variant | h | Comparator | Prop. Seeds Significant |
-|-------------|--------------|---|------------|------------------------|
-| GCN | `identity_no_trade` | 1 | Ridge | 80% |
-| GCN | `directed_trade` | 1 | Ridge | 60% |
-| GCN | `identity_no_trade` | 2 | Ridge | 65% |
-| Temporal Graph | `identity_no_trade` | 1 | LSTM | 75% |
-| GCN | `identity_no_trade` | 4 | Ridge | 5% |
-| Temporal Graph | `identity_no_trade` | 2 | LSTM | 5% |
+*Notes: CRPS is the continuous ranked probability score; lower is better. Cov-80 is the share of outcomes inside the 80% interval. Neural and graph models are averaged over 20 seeds, and GNNs use the identity graph.*
 
-Two observations follow. First, the most frequent "significant" comparator is
-Ridge --- a relatively weak regularised regression baseline, not the stronger
-time-series models (ARIMA, TCN). Second, significance proportions decline
-sharply with horizon, suggesting that GNN gains at h = 1 are partly a
-finite-sample artefact of the short initial training window rather than a
-structural architectural advantage.
+The CRPS ranking is close to the MAE ranking. Coverage is poor. For every model except the VAR, the 80% intervals contain between 26% and 63% of outcomes, and coverage falls as the horizon grows. The interval widths were set on 2015--2016 origins, when inflation was low and stable, and were not widened for longer horizons. The VAR has much wider intervals because its validation errors were large, so its coverage is higher.
 
-No graph model achieves majority-seed significance against ARIMA, Persistence,
-or TCN at any horizon.
+![Coverage of the 80% and 95% prediction intervals by model, averaged over horizons. Dashed lines mark the nominal rates.](experiments/results/v2_1/manuscript/prediction_interval_coverage.png){#fig:coverage_bar width=85%}
 
----
+## 5.4 Significance tests
+
+**Table 7: Seeds in which the GNN has a significantly lower error**
+
+<!-- table 7 -->
+
+| Graph model | Graph | h | Comparator | Significant seeds |
+| :--- | :--- | :--- | :--- | ---: |
+| GCN | `identity_no_trade` | 1 | Ridge | 18/20 |
+| GCN | `import_dependence` | 1 | Ridge | 18/20 |
+| GCN | `directed_trade` | 1 | Ridge | 14/20 |
+| GCN | `identity_no_trade` | 2 | Ridge | 13/20 |
+| GCN | `identity_no_trade` | 4 | Ridge | 0/20 |
+| Temporal Graph | `identity_no_trade` | 1 | LSTM | 18/20 |
+| Temporal Graph | `identity_no_trade` | 2 | LSTM | 1/20 |
+| GCN | `identity_no_trade` | 1 | ARIMA | 0/20 |
+| GCN | `identity_no_trade` | 2 | ARIMA | 0/20 |
+| Temporal Graph | `identity_no_trade` | 4 | ARIMA | 0/20 |
+
+<!-- end table 7 -->
+
+*Notes: Number of seeds, out of 20, with a lower average loss and an adjusted p-value below 0.05.*
+
+GNNs win consistently in two cases. The GCN beats Ridge at $h = 1$ and $h = 2$ on all eight graphs. The Temporal Graph model beats the LSTM at $h = 1$, but only with the identity graph. Against ARIMA, ETS, Dynamic Factor, Gradient Boosting and TCN, no GNN wins in more than half of the seeds at any horizon, and against ARIMA none wins in a single seed. No result at $h = 4$ is consistent. In no case does a comparator beat a GNN in more than half of the seeds.
+
+The wins over Ridge carry little weight, because the ridge model has no intercept.
+
+Figure 3 shows the forecasts for one country, Figure 4 the errors of all models with their range over seeds, and Figure 5 the distribution of errors at $h = 1$.
+
+![Forecasts for France at $h = 1$: actual inflation, ARIMA and the Temporal Graph model with the `directed_trade` graph, seed 42.](experiments/results/v2_1/manuscript/forecast_comparison.png){#fig:forecast_comp width=90%}
+
+![Mean absolute error by model and horizon. GNNs use the identity graph. Lines show the range over 20 seeds.](experiments/results/v2_1/manuscript/performance_by_horizon.png){#fig:perf_horizon width=95%}
+
+![Forecast errors at $h = 1$ (actual minus forecast), pooled over countries, origins and seeds. GNNs use the identity graph.](experiments/results/v2_1/manuscript/error_distribution.png){#fig:error_dist width=90%}
 
 # 6. Discussion
 
-## 6.1 The Identity-Graph Result
+## 6.1 What the comparison shows
 
-The most striking and practically important finding is that both GNN families
-perform best when the trade graph is replaced by an identity matrix across all
-horizons and both MAE and CRPS metrics. This pattern has two interpretations
-that are not mutually exclusive:
+The benchmark gives no support for the claim that trade links improve these forecasts. The one trade graph that kept each country's own history performs almost the same as the graph with no trade links. That graph weights export destinations, so the import-share channel in Section 2.4 has not been tested in working form.
 
-**Architectural regularisation.** The GCN and temporal attention mechanisms
-provide implicit regularisation or representational capacity advantages relative
-to simpler neural baselines, independent of cross-country propagation. The
-attention mechanism, in particular, may be learning temporal smoothing that
-acts similarly to exponential smoothing without requiring graph information.
-Prior theoretical work supports this possibility: Kawamoto et al. (2018) show
-that GCN-style aggregation can achieve competitive performance independently of
-the actual graph topology, and this has been observed empirically in non-economic
-settings (Zugner et al., 2020).
+An exploratory rerun of the GCN with the corrected self-loop, on 5 to 10 seeds, reduced the gap between trade graphs and the identity graph at $h = 1$ from about 0.16 to below 0.01. It used the same training targets as the original run, including the extra quarter described in Section 4.1. We treat it as a sign of what the corrected benchmark may show and do not base conclusions on it.
 
-**Noisy or irrelevant edges.** Quarterly bilateral export flows, as available
-from Eurostat Comext, may be too coarse and too slowly varying to carry
-high-frequency inflation-propagation signals. The trade graph is effectively
-the same graph in each quarter of a given year, while inflation dynamics change
-at weekly or monthly frequency; the quarterly edge weights may be too sparse in
-the time dimension to add useful information beyond what the feature vector
-already contains.
+If the corrected results also show no gain, there are at least three possible explanations, and this design cannot separate them. Own inflation and energy prices may already contain the information in partners' inflation. Quarterly averages may hide spillovers that take place within a few months. Trade values may be poor measures of price pass-through, which also depends on invoicing currency, market structure and the scope for substitution.
 
-Both mechanisms point toward the same practical conclusion for applied
-forecasters: the value of GNN architecture for macroeconomic panel forecasting
-should be established using identity-graph ablation before invoking network
-topology as an explanation for performance differences.
+## 6.2 Horizon
 
-## 6.2 Horizon Dependence
+The two models with an LSTM have the lowest errors at $h = 4$ and rank ninth and tenth at $h = 1$. The constant 2% forecast shows the same pattern in a stronger form. One reading is that the LSTM models return more quickly to average inflation, which paid off when inflation fell back after 2022. We have not tested this.
 
-The Temporal Graph's advantage over comparators grows with horizon: the MAE
-gap versus ARIMA is small at h = 1 (1.999 vs 1.751), widens at h = 2
-(2.358 vs 2.433; Temporal Graph is now better), and is most pronounced at h = 4
-(2.840 vs 3.382). This pattern is consistent with the temporal attention mechanism
-being beneficial for medium-run trend extrapolation but adding little over the
-persistence benchmark for one-step-ahead prediction. The finding parallels results
-in the recurrent network literature (Hewamalage et al., 2021) where LSTM gains
-over linear models accumulate primarily at longer horizons.
+## 6.3 Limitations
 
-## 6.3 Statistical Robustness
+1.  **Self-loop error.** Six of the seven trade graphs lost almost all own-country information (Section 3.3). Question 2 needs a rerun.
+2.  **Unequal information.** The learned models train on one more quarter of inflation than the classical models (Section 4.1). A fair cutoff would probably raise their errors.
+3.  **Weak comparators.** The ridge model, the BVAR and the dynamic factor model have no constant, which pulls their forecasts towards zero. The dynamic factor model also fell back to persistence at five origins. No global VAR is included.
+4.  **No tuning.** All neural and graph models share one configuration. Tuning each of them could change the ranking.
+5.  **Little training data.** The first forecasts rest on 17 to 23 quarters of data, few for a model with up to 2,241 parameters.
+6.  **One inflation surge.** The test period contains a single episode of high inflation, which has a large effect on average errors. With 32 to 35 origins, the tests can detect only large differences.
+7.  **Prediction intervals.** Coverage is far below the nominal rate, so the CRPS results are secondary. The interval widths also use outcomes up to 2017Q4, which overlap the start of the test period. Point forecasts are not affected.
+8.  **Revised data.** The study does not reproduce what a forecaster would have known at the time.
+9.  **Scope.** The results apply to 20 EU countries, quarterly data and a small set of inputs. They are about forecast accuracy and do not identify causes of inflation.
 
-The proportion-of-seeds significance results reveal an important nuance: even
-where GNNs appear to win in point-forecast rankings, the win is often not
-statistically reproducible across initialisation draws, particularly against
-strong comparators. For instance, GCN with `identity_no_trade` achieves majority-
-seed significance against Ridge at h = 1 and h = 2 but fails against ARIMA and
-TCN at every horizon. This finding underscores the importance of multi-seed
-testing: single-seed "champion" results, common in the GNN-for-economics literature,
-can be substantially misleading.
+## 6.4 Next steps
 
-## 6.4 Limitations
+The corrected benchmark will keep own-country and partner information in separate terms, so that no graph can remove a country's own history. It will use the same information cutoff for every model, add constants to the linear and factor models, set interval widths before the test period, include the constant 2% forecast, and compare trade graphs directly with the identity graph and with equal weights. Equal weights matter because Kabukçuoğlu and Martínez-García (2018) find them hard to beat.
 
-1. **Hyperparameter sharing.** All five neural architectures (MLP, LSTM, TCN,
-   GCN, Temporal Graph) use identical hyperparameters (hidden dimension 16,
-   learning rate 0.01, 30 epochs) to enable a controlled architecture-level
-   comparison. This means each individual architecture may be operating below
-   its capacity optimum. In particular, 30 epochs is shallow for models with
-   attention mechanisms, and a proper validation-set sweep per architecture
-   might reveal larger GNN gains or strengthen the case for simpler models.
-   Results should be interpreted as characterising a controlled configuration
-   rather than each model's peak performance.
-
-2. **Short initial training window.** The expanding window starts with only 14
-   quarters (2011Q2--2014Q4) for the initial model fits. For GNNs and LSTMs with
-   hundreds to thousands of parameters, early-window fits are likely undertrained,
-   and forecast errors in the first several test origins partly reflect model
-   initialisation quality rather than intrinsic architecture differences. This
-   contributes to instability in seed-to-seed significance at shorter horizons.
-
-3. **Revised vintages.** Models use revised, not real-time, data. Revised data
-   reflects ex-post statistical corrections unavailable to actual forecasters,
-   which may overstate out-of-sample accuracy relative to a genuine real-time
-   environment.
-
-4. **Panel scope.** The panel covers 20 European economies. Results may not
-   generalise to emerging markets, non-EU economies, or global panels where
-   data quality, trade-flow reporting, and inflation dynamics differ materially.
-
-5. **No causal claims.** All findings pertain to predictive associations. The
-   study does not establish causal mechanisms for inflation transmission, nor
-   does it imply that monitoring trade-network topology would improve central
-   bank forecasting decisions without further validation.
-
----
+Monthly data are the natural extension. Eurostat publishes both HICP and bilateral trade monthly, and spillovers that last a few months are easier to see at that frequency.
 
 # 7. Conclusion
 
-We conduct a large-scale, fully reproducible prospective benchmark of GNN
-inflation forecasting across 20 European economies at three horizons, comparing
-12 model families with 8 graph construction strategies and 20 random seeds.
-Our principal findings are:
+In this benchmark, GNNs do not forecast EU inflation reliably better than an autoregression. Graph and non-graph models with an LSTM have the lowest errors four quarters ahead, yet a constant 2% forecast does better still. Replacing the trade graph with an identity graph does not raise the average error at any horizon.
 
-1. **Temporal Graph matches or outperforms ARIMA at medium-to-long horizons**
-   (h = 2, 4), with a 16% MAE improvement at h = 4 representing the most
-   substantive gain. GCN leads at h = 1 but by a narrow margin.
-2. **Trade-network topology does not explain GNN gains.** The identity
-   (no-trade) graph consistently outperforms all trade-based graphs across both
-   GNN families, all horizons, and both point and probabilistic metrics.
-3. **Architectural gains are statistically fragile.** No GNN achieves
-   majority-seed BH-corrected significance against ARIMA, Persistence, or TCN,
-   and significance proportions fall sharply with horizon and with comparator
-   quality.
+The last result cannot be read as evidence that trade links are uninformative, because most of the trade graphs were built with an error that removed each country's own history. The identity-graph control helped us find it. A trade graph that performs much worse than no graph can point to a fault in how the graph is built, and studies that use GNNs on economic networks should report both this control and the weight each node places on itself.
 
-These findings carry methodological implications for the growing literature on
-GNNs in macroeconomics: identity-graph ablation should be a standard requirement,
-multi-seed reporting should replace single-seed benchmarks, and claims of
-network-topology-driven improvements require explicit statistical disentanglement
-from architectural effects.
+# Data and code availability
 
-Future research should explore higher-frequency (monthly) bilateral trade data,
-longer historical panels, graph structure learning rather than pre-specified
-topology, and real-time data vintages to test whether any of these design choices
-changes the topology-versus-architecture conclusion.
+HICP and energy prices come from the Eurostat HICP database, and bilateral trade from Eurostat Comext. The code, configuration, raw and processed data are at <https://github.com/mrayanasim09/MarketEquationDiscovery>. The forecast, metric and test files are not in the repository; Section 3.4 lists their hashes. An earlier and different version of this project is on SSRN: <https://doi.org/10.2139/ssrn.7009041>.
 
----
+The script `reproduce.sh` runs a corrected version of the benchmark (v2.2), not the run reported here. The code that produced the reported results was removed from the current version and remains in the repository history. Because the self-loop had already been corrected in it, it will not reproduce the GNN results reported here.
 
-# Data Availability
+# Declarations
 
-All data are sourced from publicly available repositories:
+**Conflict of interest:** none. **Funding:** none.
 
-- **CPI/HICP:** Eurostat HICP database; IMF International Financial Statistics
-- **Bilateral trade:** Eurostat Comext quarterly trade statistics
-- **Energy prices:** Eurostat energy component of HICP; World Bank commodity prices
+# Appendix: Corrections to earlier drafts
 
-Processed datasets, all model outputs (forecasts, metrics, DM tests), and full
-reproduction scripts are available at:
-
-> **GitHub Repository:** <https://github.com/mrayanasim09/MarketEquationDiscovery>
->
-> **SSRN Preprint (v1 baseline):** <https://doi.org/10.2139/ssrn.7009041>
-
-All artefacts are SHA256-verified for exact reproducibility. The benchmark can be
-re-run end-to-end using the provided `reproduce.sh` script (estimated runtime:
-approximately 12 hours on Apple Silicon M-series; longer on CPU-only hardware).
-
-# Code Availability
-
-Full source code is publicly available at:
-<https://github.com/mrayanasim09/MarketEquationDiscovery>
-
-The repository includes benchmark protocol specification, execution engine,
-statistical analysis pipeline, manuscript figure and table generation scripts,
-and SHA256-verified frozen results.
-
-# Conflict of Interest
-
-The author declares no conflicts of interest.
-
-# Funding
-
-This research received no external funding.
-
-# Acknowledgements
-
-Bilateral trade data are sourced from Eurostat Comext; macroeconomic indicators
-from the IMF International Financial Statistics and World Bank World Development
-Indicators; CPI data from Eurostat HICP.
-
----
+- **Graph results (Table 5).** The rows for `import_dependence` and `top_k_incoming` did not match the results files. The correct values put `import_dependence` within 0.045 of the identity graph at every horizon. Earlier drafts gave gaps of up to 0.19.
+- **Significance counts (Table 7).** Earlier drafts reported seeds with significant wins over ARIMA. There are none.
+- **Trade graphs.** The self-loop error in Section 3.3 was not known.
+- **BVAR.** It was described as a VAR with a Minnesota prior, and its validation error and interval width did not come from a validation run.
+- **Model description.** Earlier drafts mentioned an attention mechanism, four inputs for every model, three partners in `top_k_incoming`, 1,000 bootstrap draws and an initial window of 14 quarters.
+- **Sample size.** Earlier drafts reported 170 observations per country. That figure counts each quarter once per horizon.
+- **References.** Four references that could not be verified were removed, and the authors of Kawamoto et al. (2018) were corrected.
 
 # References
 
-Bayoumi, T., Bui, T., and Berkmen, P. (2023). Trade network exposure and inflation
-dynamics. IMF Working Paper WP/23/117.
+Atkeson, A., and Ohanian, L. E. (2001). Are Phillips curves useful for forecasting inflation? *Federal Reserve Bank of Minneapolis Quarterly Review*, 25(1), 2--11.
 
-Calvo, G. A., and Reinhart, C. M. (2002). Fear of floating. *Quarterly Journal of
-Economics*, 117(2), 379--408.
+Auer, R. A., Levchenko, A. A., and Sauré, P. (2019). International inflation spillovers through input linkages. *Review of Economics and Statistics*, 101(3), 507--521.
 
-Chen, Y., Li, M., and Zhang, Z. (2023). Graph neural networks for commodity price
-forecasting. *Energy Economics*, 118, 106482.
+Bańbura, M., Giannone, D., and Reichlin, L. (2010). Large Bayesian vector autoregressions. *Journal of Applied Econometrics*, 25(1), 71--92.
 
-Cheng, D., and Zhu, J. (2022). Financial contagion detection via spatio-temporal
-graph networks. *Journal of Financial Stability*, 63, 101073.
+Benjamini, Y., and Hochberg, Y. (1995). Controlling the false discovery rate: A practical and powerful approach to multiple testing. *Journal of the Royal Statistical Society: Series B*, 57(1), 289--300.
 
-Diebold, F. X., and Mariano, R. S. (1995). Comparing predictive accuracy.
-*Journal of Business and Economic Statistics*, 13(3), 253--263.
+Canova, F., and Ciccarelli, M. (2013). Panel vector autoregressive models: A survey. *Advances in Econometrics*, 32, 205--246.
 
-Faust, J., and Wright, J. H. (2013). Forecasting inflation. In G. Elliott and
-A. Timmermann (Eds.), *Handbook of Economic Forecasting* (Vol. 2, pp. 2--56).
-Elsevier.
+Ciccarelli, M., and Mojon, B. (2010). Global inflation. *Review of Economics and Statistics*, 92(3), 524--535.
 
-Forbes, K. J., and Warnock, F. E. (2012). Capital flow waves: Surges, stops,
-flight, and retrenchment. *Journal of International Economics*, 88(2), 235--251.
+Dewachter, H., Houssa, R., and Toffano, P. (2012). Spatial propagation of macroeconomic shocks in Europe. *Review of World Economics*, 148(2), 377--402.
 
-Garcia-Martos, C., Rodriguez, J., and Sanchez, M. J. (2015). Forecasting
-electricity prices and their volatility using Unobserved Components. *Energy
-Economics*, 43, 218--228.
+Diebold, F. X., and Mariano, R. S. (1995). Comparing predictive accuracy. *Journal of Business and Economic Statistics*, 13(3), 253--263.
 
-Harvey, D., Leybourne, S., and Newbold, P. (1997). Testing the equality of
-prediction mean squared errors. *International Journal of Forecasting*, 13(2),
-281--291.
+Faust, J., and Wright, J. H. (2013). Forecasting inflation. In G. Elliott and A. Timmermann (Eds.), *Handbook of Economic Forecasting* (Vol. 2, pp. 2--56). Elsevier.
 
-Hewamalage, H., Bergmeir, C., and Bandara, K. (2021). Recurrent neural networks
-for time series forecasting: Current status and future directions. *International
-Journal of Forecasting*, 37(1), 388--427.
+Giannone, D., Lenza, M., and Primiceri, G. E. (2015). Prior selection for vector autoregressions. *Review of Economics and Statistics*, 97(2), 436--451.
 
-Kawamoto, T., Tsubaki, M., and Saito, T. (2018). Mean-field theory of graph
-neural networks in graph partitioning. *Advances in Neural Information Processing
-Systems* (NeurIPS), 31.
+Goulet Coulombe, P., Leroux, M., Stevanovic, D., and Surprenant, S. (2022). How is machine learning useful for macroeconomic forecasting? *Journal of Applied Econometrics*, 37(5), 920--964.
 
-Kipf, T. N., and Welling, M. (2017). Semi-supervised classification with graph
-convolutional networks. *International Conference on Learning Representations*.
+Harvey, D., Leybourne, S., and Newbold, P. (1997). Testing the equality of prediction mean squared errors. *International Journal of Forecasting*, 13(2), 281--291.
 
-Li, Y., Yu, R., Shahabi, C., and Liu, Y. (2018). Diffusion convolutional recurrent
-neural network: Data-driven traffic forecasting. *International Conference on
-Learning Representations*.
+Hewamalage, H., Bergmeir, C., and Bandara, K. (2021). Recurrent neural networks for time series forecasting: Current status and future directions. *International Journal of Forecasting*, 37(1), 388--427.
 
-Makridakis, S., Spiliotis, E., and Assimakopoulos, V. (2018). Statistical and
-machine learning forecasting methods: Concerns and ways forward. *PLOS ONE*,
-13(3), e0194889.
+Kabukçuoğlu, A., and Martínez-García, E. (2018). Inflation as a global phenomenon: Some implications for inflation modeling and forecasting. *Journal of Economic Dynamics and Control*, 87, 46--73.
 
-Makridakis, S., Spiliotis, E., and Assimakopoulos, V. (2022). M5 accuracy
-competition: Results, findings, and conclusions. *International Journal of
-Forecasting*, 38(4), 1346--1364.
+Kawamoto, T., Tsubaki, M., and Obuchi, T. (2018). Mean-field theory of graph neural networks in graph partitioning. *Advances in Neural Information Processing Systems*, 31.
 
-Medeiros, M. C., Vasconcelos, G. F. R., Veiga, A., and Zilberman, E. (2021).
-Forecasting inflation in a data-rich environment: The benefits of machine
-learning methods. *Journal of Business and Economic Statistics*, 39(1), 98--119.
+Kipf, T. N., and Welling, M. (2017). Semi-supervised classification with graph convolutional networks. *International Conference on Learning Representations*.
 
-Miranda-Agrippino, S., and Rey, H. (2021). The global financial cycle. In
-G. Gopinath, E. Helpman, and K. Rogoff (Eds.), *Handbook of International
-Economics* (Vol. 6, pp. 1--43). Elsevier.
+Li, Y., Yu, R., Shahabi, C., and Liu, Y. (2018). Diffusion convolutional recurrent neural network: Data-driven traffic forecasting. *International Conference on Learning Representations*.
 
-Stock, J. H., and Watson, M. W. (2007). Why has U.S. inflation become harder to
-forecast? *Journal of Money, Credit and Banking*, 39(s1), 3--33.
+Litterman, R. B. (1986). Forecasting with Bayesian vector autoregressions: Five years of experience. *Journal of Business and Economic Statistics*, 4(1), 25--38.
 
-Wang, X., Chen, T., and Li, H. (2024). Spatio-temporal graph networks for regional
-GDP forecasting. *Regional Science and Urban Economics*, 105, 103990.
+Makridakis, S., Spiliotis, E., and Assimakopoulos, V. (2018). Statistical and machine learning forecasting methods: Concerns and ways forward. *PLOS ONE*, 13(3), e0194889.
 
-Wu, Z., Pan, S., Chen, F., Long, G., Zhang, C., and Yu, P. S. (2019). A
-comprehensive study on spatial-temporal graph neural networks. *IEEE Transactions
-on Neural Networks and Learning Systems*, 32(2), 527--540.
+Martin, F., and Crespo Cuaresma, J. (2017). Weighting schemes in global VAR modelling: A forecasting exercise. *Letters in Spatial and Resource Sciences*, 10(1), 45--56.
 
-Zugner, D., Akbarnejad, A., and Gunnemann, S. (2020). Adversarial attacks on
-neural networks for graph data. *Proceedings of the 24th ACM SIGKDD International
-Conference on Knowledge Discovery and Data Mining*, 2847--2856.
+Medeiros, M. C., Vasconcelos, G. F. R., Veiga, Á., and Zilberman, E. (2021). Forecasting inflation in a data-rich environment: The benefits of machine learning methods. *Journal of Business and Economic Statistics*, 39(1), 98--119.
+
+Nason, G. P., and Palasciano, H. A. (2025). Forecasting UK consumer price inflation with RaGNAR: Random generalised network autoregressive processes. arXiv:2505.04423.
+
+Pesaran, M. H., Schuermann, T., and Weiner, S. M. (2004). Modeling regional interdependencies using a global error-correcting macroeconometric model. *Journal of Business and Economic Statistics*, 22(2), 129--162.
+
+Stark, T., and Croushore, D. (2002). Forecasting with a real-time data set for macroeconomists. *Journal of Macroeconomics*, 24(4), 507--531.
+
+Stock, J. H., and Watson, M. W. (2007). Why has US inflation become harder to forecast? *Journal of Money, Credit and Banking*, 39(s1), 3--33.
+
+Wu, Z., Pan, S., Chen, F., Long, G., Zhang, C., and Yu, P. S. (2021). A comprehensive survey on graph neural networks. *IEEE Transactions on Neural Networks and Learning Systems*, 32(1), 4--24.

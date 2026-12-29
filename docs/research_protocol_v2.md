@@ -1,9 +1,7 @@
 # Research Protocol: Quarterly Inflation Forecasting with Trade Graphs
 
 **Version:** 2.0  
-**Status:** Rebuild in progress — no v2 results yet  
-**Controlling plan:** [`ijf_rebuild_plan.md`](ijf_rebuild_plan.md)  
-**Machine-readable specification:** [`../config/protocol_v2.yaml`](../config/protocol_v2.yaml)
+**Status:** Historical. Replaced by `research_protocol_v2_1.md` and `research_protocol_v2_2.md`.
 
 ## Scope and legacy boundary
 

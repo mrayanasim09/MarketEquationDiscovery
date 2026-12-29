@@ -9,7 +9,6 @@ from typing import Any, Iterable
 
 from src.acquisition.common import ACQUISITION_RECORDS_DIR, V2_RAW, sha256
 from src.config import ROOT
-from src.validate_v2_inputs import MACRO_COLUMNS, TRADE_COLUMNS
 
 MACRO_FILE = V2_RAW / "macro" / "macro_observations.csv"
 TRADE_FILE = V2_RAW / "trade" / "trade_observations.csv"

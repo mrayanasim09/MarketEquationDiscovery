@@ -1,72 +1,45 @@
-# Methods Appendix — v2.1
+# Methods appendix
 
-## Model Architectures
+Sections 3 and 4 of the paper describe the method. This page adds the exact settings. They are stored in `src/models/v2_2/config.json`, and the protocol is `docs/research_protocol_v2_2.md`.
 
-**Graph Convolutional Network (GCN):** A single-layer spatial graph convolution
-over node features: $\mathbf{H} = \mathrm{ReLU}(\tilde{\mathbf{A}}\mathbf{X}\mathbf{W}_{\text{node}})$,
-where $\tilde{\mathbf{A}}$ is the row-normalised adjacency matrix, followed by a
-linear readout $\hat{\mathbf{y}} = \mathbf{H}\mathbf{W}_{\text{head}}$.
-Hidden dimension $d = 16$.
+## Graph models
 
-**Temporal Graph:** Extends GCN by computing spatial node embeddings at each
-lagged time step $t' \in \{t-K, \ldots, t-1\}$ (lookback window $K = 4$ quarters),
-then feeding the sequence $\{\mathbf{h}_i^{(t')}\}$ through an LSTM temporal
-encoder. The LSTM final hidden state is passed to a linear readout.
+Both graph models use two inputs per country, inflation and energy inflation, and a hidden size of 16.
 
-**Classical baselines:** ARIMA (AIC-selected $p \in \{1,\ldots,4\}$, automatic
-differencing), VAR ($p$ selected by AIC up to 2), ETS (automatic model selection).
+**GCN.** One graph convolution on the latest quarter, then a linear layer:
 
-**Neural baselines:** MLP (2 hidden layers, hidden dim 16), LSTM (hidden dim 16,
-lookback 4 quarters), TCN (dilated causal convolutions, hidden dim 16).
+$$\hat{y} = \mathrm{ReLU}\left(X W_{own} + b + A X W_{others}\right)v + c$$
 
-**Regularised regression:** Ridge (tuned on validation set, penalty $= 1.0$).
+**Temporal Graph.** The same convolution in each of the last four quarters, then a one-layer LSTM and a linear layer on its last state.
 
-All five neural architectures (MLP, LSTM, TCN, GCN, Temporal Graph) share
-identical hyperparameters — hidden dimension 16, learning rate 0.01, 30 training
-epochs — to enable a controlled architecture-level comparison independent of
-tuning effort.
+$A$ is row-normalised with a zero diagonal. [docs/GRAPH_MODELS.md](../../docs/GRAPH_MODELS.md) describes the eight graphs.
 
-## Graph Construction Strategies (8 variants)
+## Other models
 
-| Variant | Description |
-|---------|-------------|
-| `identity_no_trade` | Identity matrix — no cross-country edges |
-| `directed_trade` | Row-normalised bilateral export flow |
-| `log_trade` | Log-transformed export flow |
-| `import_dependence` | Import share of importer's total imports |
-| `top_k_incoming` | Retain only top-$k=5$ import partners per country |
-| `reversed` | Transpose of directed_trade (import perspective) |
-| `undirected` | Symmetrised: (A + A') / 2 |
-| `degree_preserving_random` | Random rewiring preserving degree sequence |
+| Model | Settings |
+|---|---|
+| Constant 2% | 2% for every country and quarter |
+| Persistence | Last observed inflation rate |
+| ARIMA | AR(p) with a constant, p from 1 to 4 chosen by AIC, no differencing |
+| ETS | Additive errors, no trend, no seasonality |
+| VAR | One lag, with a constant |
+| Shrinkage VAR | One lag, ridge penalty 1.0 on the slopes, unpenalised constant |
+| Dynamic Factor | One factor with one lag, fitted to standardised series |
+| Ridge | Penalty 1.0, standardised inputs, unpenalised constant |
+| Gradient Boosting | 100 iterations, learning rate 0.05, L2 penalty 1.0 |
+| MLP | One hidden layer |
+| LSTM | One layer, four quarters of input |
+| TCN | Two convolutions of width 2, four quarters of input |
 
-## Training Protocol
+## Training
 
-- **Optimizer:** Adam, learning rate 0.01, no weight decay
-- **Loss:** MSE (point forecasts); CRPS (probabilistic outputs)
-- **Epochs:** 30 (fixed; no early stopping — by design for controlled comparison)
-- **Seeds:** 20 independent random seeds (42–61)
+The neural and graph models minimise mean squared error for 30 full-batch steps of Adam at a learning rate of 0.01. There is no weight decay, early stopping or tuning. Inputs are standardised with the training rows of each origin. Each model is trained with 20 seeds (42 to 61).
 
-## Evaluation Protocol
+## Evaluation
 
-- **Window type:** Expanding; origins from 2017Q1 to 2024Q4 (35 test origins)
-- **Train period:** 2011Q2–2014Q4 (initial fit); expanding from 2015Q1 onwards
-- **Validation period:** 2015Q1–2016Q4 (used for Ridge alpha selection only)
-- **Test period:** 2017Q1–2025Q3 (strictly out-of-sample)
-- **Horizons:** $h = 1, 2, 4$ quarters
-
-## Statistical Testing
-
-- **Diebold-Mariano (HLN):** Harvey, Leybourne and Newbold (1997) small-sample
-  finite-horizon correction applied. Comparators: ARIMA, Ridge, MLP, LSTM, TCN.
-- **HAC weighting:** Bartlett kernel to account for serial correlation
-- **Bootstrap:** Moving-block bootstrap, 2,000 resamples, block length 4 quarters
-- **FDR correction:** Benjamini-Hochberg at $q = 0.05$ across all simultaneous
-  comparisons within each (model, variant, horizon) group
-
-## Configuration Reference
-
-All experiment parameters are locked in:
-`experiments/results/v2_1/configs/benchmark_engine_v2_1.json`
-
-All input data hashes are locked in:
-`data/processed/v2/transformation_validation.json`
+- **Information:** at origin t, all inputs and training targets end at quarter t-1.
+- **Test origins:** 2017Q1 to 2025Q3, which gives 35, 34 and 32 origins at horizons of 1, 2 and 4 quarters.
+- **Calibration origins:** 2015Q1 to 2016Q4, only where the outcome falls before 2017Q1. They set the interval widths.
+- **Tests:** Diebold-Mariano on absolute errors averaged over countries and seeds, with the Harvey-Leybourne-Newbold correction and Bartlett weights with h lags.
+- **Confidence intervals:** moving-block bootstrap, 2,000 draws, blocks of four quarters.
+- **Multiple testing:** Benjamini-Hochberg at 5%, separately for 78 primary and 384 secondary tests.

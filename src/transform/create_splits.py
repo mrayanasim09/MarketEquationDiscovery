@@ -12,7 +12,15 @@ import json
 
 import pandas as pd
 
-from src.transform.common import COUNTRIES_FILE, HORIZONS, MACRO_LAG_QUARTERS, TRADE_LAG_QUARTERS, V2_PROCESSED, ensure_output_dir, require_validated_raw
+from src.transform.common import (
+    COUNTRIES_FILE,
+    HORIZONS,
+    MACRO_LAG_QUARTERS,
+    TRADE_LAG_QUARTERS,
+    V2_PROCESSED,
+    ensure_output_dir,
+    require_validated_raw,
+)
 
 FEATURES_FILE = V2_PROCESSED / "quarterly_feature_panel.csv"
 GRAPH_QUARTERS_FILE = V2_PROCESSED / "quarters.json"

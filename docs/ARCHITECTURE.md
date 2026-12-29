@@ -1,35 +1,26 @@
-# System Architecture
+# Code architecture
 
-## Modular Layout
-The repository is structured as a modular Python package located in `src/`. This design ensures separation of concerns between data ingestion, model definition, and benchmark execution.
+All commands run from the repo root as `python -m src.<module>`.
 
-### `src/acquisition/`
-Handles raw data retrieval from external sources (Eurostat Comext APIs, IMF bulk downloads). Includes rate-limiting and local caching logic.
+| Folder | What it does |
+|---|---|
+| `src/acquisition/` | Downloads Eurostat HICP and Comext data and records where each file came from |
+| `src/ingestion/` | Parses the downloads into monthly tables in `data/raw/v2/` |
+| `src/transform/` | Builds quarterly features, trade matrices and forecast samples in `data/processed/v2/` |
+| `src/models/` | Models, benchmark, evaluation, tables and figures |
 
-### `src/ingestion/`
-Responsible for parsing raw data files, standardizing country codes to ISO-3 formats, and handling missing value interpolation. 
+The raw and processed data are in the repo, so the benchmark needs no download. To add data: download it, run the ingestion script, then `src.acquisition.build_manifest`, `src.validate_v2_inputs` and the scripts in `src/transform/`. A month that is already in the raw tables is refused, whichever release it comes from.
 
-### `src/transform/`
-Contains the core feature engineering pipelines. 
-- Generates the target variable (Quarter-over-Quarter inflation).
-- Constructs the feature sets: `cpi_energy_sequence` and `cpi_energy_volatility_trade_exposure`.
-- Produces normalized tensors for neural network consumption.
+## Main files in `src/models/`
 
-### `src/models/`
-The core modeling directory containing:
-- `baselines.py`: Deterministic and classical machine learning models.
-- `graphs/`: Adjacency matrix construction (`graph_builder.py`) and network variants.
-- `neural/`: PyTorch implementations of MLP, LSTM, TCN, GCN, and Temporal Graph architectures.
-- `tuning/`: Optuna-based hyperparameter optimization routines.
+- `v2_2/` is the benchmark: `config.json` holds every setting, `graphs.py` builds the graphs, `forecasters.py` the models, `evaluate.py` runs the tests, and `run.py` runs it all.
+- `neural.py` and `training.py` hold the neural models without a graph and their training loop.
+- `evaluate_benchmark_engine_v2_1.py` computes error measures and the parts of the significance tests.
+- `paper_tables.py` writes the result tables into the paper. `paper_figures.py` draws the figures into `paper/figures/`. Both read the v2.2 results.
+- `analyze_v2_1_results.py` summarises the saved results of the old v2.1 run, which the paper no longer uses.
 
-### `src/benchmark/`
-The evaluation engine.
-- `engine.py`: Implements the expanding window logic.
-- `evaluator.py`: Computes deterministic and probabilistic scoring rules.
-- `storage.py`: Manages transactional writes to Parquet files to prevent data corruption during long runs.
+The v2.1 engine, its tuning and its validators were removed. Their last version is in commit `9deb0a6`.
 
-## Data Pipeline Flow
-1. Raw CSV/SDMX files are loaded by `ingestion/`.
-2. `transform/` applies temporal alignments and scaling.
-3. `models/graphs/` builds static and dynamic adjacency matrices for the specified quarterly slice.
-4. `benchmark/engine.py` orchestrates the training, prediction, and scoring loop over the predefined grid of models, horizons, and random seeds.
+## Writing results
+
+`v2_2/run.py` writes to `experiments/results/v2_2/` only after every forecast has succeeded. It stops if results already exist there. Each file records the commit, the configuration hash and the hashes of the data files it read.

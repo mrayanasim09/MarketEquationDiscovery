@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from src.acquisition.common import sha256
 from src.config import DATA_PROCESSED, DATA_RAW, ROOT
@@ -41,7 +40,3 @@ def require_validated_raw() -> None:
 
 def ensure_output_dir() -> None:
     V2_PROCESSED.mkdir(parents=True, exist_ok=True)
-
-
-def quarter_label(period) -> str:
-    return str(period)

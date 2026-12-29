@@ -1,5 +1,3 @@
-Author Contributions
+# Author contributions
 
-- Rayyan Asim: Conceptualization, Methodology, Software, Formal analysis, Writing — original draft, Writing — review & editing.
-
-All work was performed by the sole author. No external co-authors contributed to this manuscript.
+Rayyan Asim is the sole author and did all the work: conceptualization, methodology, software, formal analysis, and writing (original draft, review and editing).
