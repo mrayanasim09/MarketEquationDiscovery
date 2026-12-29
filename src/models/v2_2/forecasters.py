@@ -37,6 +37,8 @@ class Training:
     steps: int = PARAMETERS["network"]["epochs"]
     hidden: int = PARAMETERS["network"]["hidden_dim"]
     scale_target: bool = False
+    weight_decay: float = 0.0
+    anchored: bool = False  # predict the difference from the seasonal forecast
 
 
 GROUP = {name: group for group, names in CONFIG["models"].items() for name in names}
@@ -72,6 +74,30 @@ class TemporalGraph(nn.Module):
         origins, quarters, countries, hidden = h.shape
         h = h.transpose(1, 2).reshape(origins * countries, quarters, hidden)
         return self.head(self.lstm(h)[0][:, -1]).reshape(origins, countries)
+
+
+class AttentionNetwork(nn.Module):
+    """Learned weights on other countries: a softmax over a score plus the log of the graph weight."""
+
+    def __init__(self, inputs: int, hidden: int):
+        super().__init__()
+        flat = LOOKBACK * inputs
+        self.own = nn.Linear(flat, hidden)
+        self.neighbours = nn.Linear(flat, hidden, bias=False)
+        self.query = nn.Linear(flat, hidden, bias=False)
+        self.key = nn.Linear(flat, hidden, bias=False)
+        self.head = nn.Linear(hidden, 1)
+
+    def forward(self, x: torch.Tensor, graph: torch.Tensor) -> torch.Tensor:
+        x, graph = x.transpose(1, 2).flatten(2), graph[:, -1]
+        linked = graph > 0
+        score = self.query(x) @ self.key(x).transpose(1, 2) / self.query.out_features**0.5
+        score = (score + torch.log(torch.where(linked, graph, 1.0))).masked_fill(~linked, -1e9)
+        weights = torch.softmax(score, dim=-1) * linked  # a country without links gets nothing from the others
+        return self.head(torch.relu(self.own(x) + weights @ self.neighbours(x))).squeeze(-1)
+
+
+NETWORKS = {"gcn": GCN, "temporal_graph": TemporalGraph, "attention": AttentionNetwork}
 
 
 def training_origins(panel: Panel, horizon: int, t: int) -> list[int]:
@@ -215,7 +241,10 @@ def graph_network(name: str, panel: Panel, horizon: int, train: list[int], new: 
     stops adds forecasts from earlier in the same training run, which makes tuning the number of steps cheap.
     """
     train_panel = train_panel or panel
-    y = train_panel.cpi[[s + horizon for s in train]]
+    def anchor(source: Panel, origins: list[int]) -> np.ndarray:
+        return np.stack([seasonal_forecast(source.prices, horizon, s) for s in origins]) if training.anchored else np.zeros((len(origins), len(panel.countries)))
+
+    y = train_panel.cpi[[s + horizon for s in train]] - anchor(train_panel, train)
     seed_everything(seed)
     x, x_new = _standardise(_sequences(train_panel, train), _sequences(panel, new))
 
@@ -225,16 +254,16 @@ def graph_network(name: str, panel: Panel, horizon: int, train: list[int], new: 
 
     graph, graph_new = graphs(train_panel, train), graphs(panel, new)
     centre, scale = (y.mean(), y.std()) if training.scale_target else (0.0, 1.0)
-    network = {"gcn": GCN, "temporal_graph": TemporalGraph}[name](2, training.hidden)
+    network = NETWORKS[name](2, training.hidden)
     inputs, weights, target = (torch.tensor(item, dtype=torch.float32) for item in (x, graph, (y - centre) / scale))
-    optimizer = torch.optim.Adam(network.parameters(), lr=PARAMETERS["network"]["learning_rate"])
-    out = {}
+    optimizer = torch.optim.Adam(network.parameters(), lr=PARAMETERS["network"]["learning_rate"], weight_decay=training.weight_decay)
+    start, out = anchor(panel, new), {}
     for step in range(1, training.steps + 1):
         optimizer.zero_grad()
         torch.mean((network(inputs, weights) - target) ** 2).backward()
         optimizer.step()
         if step in stops or step == training.steps:
-            out[step] = centre + scale * _predict(network, x_new, graph_new)
+            out[step] = start + centre + scale * _predict(network, x_new, graph_new)
     return out
 
 

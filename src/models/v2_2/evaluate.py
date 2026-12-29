@@ -119,3 +119,33 @@ def fixed_smoothing_p(difference: np.ndarray) -> float:
     null = _fixed_smoothing_null(len(difference))
     above = len(null) - np.searchsorted(null, abs(_fixed_smoothing_t(difference)))
     return float((above + 1) / (len(null) + 1))
+
+
+def fixed_interval(difference: np.ndarray, level: float = 0.95) -> tuple[float, float]:
+    """Confidence limits for a mean loss difference that match fixed_smoothing_p."""
+    critical = np.quantile(_fixed_smoothing_null(len(difference)), level)
+    margin = critical * abs(difference.mean() / _fixed_smoothing_t(difference))
+    return difference.mean() - margin, difference.mean() + margin
+
+
+def clark_west(larger: pd.DataFrame, smaller: pd.DataFrame) -> tuple[float, float]:
+    """Clark and West (2007) for nested models: the adjusted gain in squared error and a one-sided fixed-smoothing p-value.
+
+    Both frames hold one model at one horizon. Forecasts are averaged over seeds first.
+    """
+    keys = ["forecast_origin", "country"]
+    both = larger.groupby(keys)[["mean", "actual"]].mean().join(smaller.groupby(keys)["mean"].mean().rename("small"))
+    if both.isna().any().any():
+        raise ValueError("the two models cover different forecasts")
+    gain = (both.actual - both.small) ** 2 - (both.actual - both["mean"]) ** 2 + (both.small - both["mean"]) ** 2
+    gain = gain.groupby("forecast_origin").mean().to_numpy()
+    two_sided = fixed_smoothing_p(gain)
+    return float(gain.mean()), two_sided / 2 if gain.mean() > 0 else 1 - two_sided / 2
+
+
+def split_error(forecasts: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Forecasts whose errors are only the part shared by all countries, and only the rest."""
+    keys = [key for key in ("model", "setting", "graph_variant", "seed", "horizon", "forecast_origin") if key in forecasts]
+    error = forecasts["mean"] - forecasts["actual"]
+    common = error.groupby([forecasts[key] for key in keys]).transform("mean")
+    return forecasts.assign(mean=forecasts["actual"] + common), forecasts.assign(mean=forecasts["mean"] - common)

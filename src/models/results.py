@@ -24,6 +24,8 @@ from src.models.v2_2.panel import DATA_FILES
 BENCHMARK = ROOT / "experiments/results/v2_3"
 ROBUSTNESS = ROOT / "experiments/results/v2_3_robustness"
 EXTENSIONS = ROOT / "experiments/results/v2_3_extensions"
+FOLLOWUP = ROOT / "experiments/results/v2_3_followup"
+SIMULATION = ROOT / "experiments/results/v2_3_simulation"
 FORECAST_COLUMNS = ["model", "graph_variant", "seed", "horizon", "forecast_origin", "country", "mean", "actual"]
 PACKAGES = ("numpy", "pandas", "scipy", "statsmodels", "scikit-learn", "torch")
 

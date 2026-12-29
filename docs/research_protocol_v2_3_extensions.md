@@ -60,6 +60,10 @@ The code may be tried on the calibration origins (2015Q1 to 2016Q4), whose outco
 - The other learned models are not tuned.
 - The global VAR has two variables and no common factor such as the oil price. Published versions usually have more.
 
+## Status
+
+Run once on 2026-12-30 from commit `2cbafec`. Section 5.7 of the paper reports the results.
+
 ## Running it
 
 ```bash
