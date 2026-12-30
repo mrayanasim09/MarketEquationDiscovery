@@ -72,8 +72,9 @@ temp/
 /*.pdf
 /results/
 
-# Retest downloads; src/retest/download.py fetches them again. All other data is committed.
-data/raw/retest/
+# Retest downloads; src/retest/download.py fetches them again. All other data is committed, and so are the core prices behind Table 9.
+data/raw/retest/*
+!data/raw/retest/core_prices.csv
 
 # Result files are attached to GitHub releases. Only the manifests, which hold their hashes, are committed.
 # The files of the v2 and v2.1 runs that are already tracked stay tracked.

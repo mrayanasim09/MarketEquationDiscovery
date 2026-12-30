@@ -10,6 +10,7 @@ from src.models.v2_2.followup import seasonal_changes, simulated_panel
 from src.models.v2_2.panel import load_panel
 from src.models.v2_2.power import (
     average_ar,
+    monthly_estimates,
     panel_tests,
     spillover,
     surge_difference,
@@ -48,6 +49,14 @@ def test_the_surge_difference_is_the_gap_between_the_two_coefficients_and_finds_
         np.testing.assert_allclose(gap, inside - outside)
     assert abs(np.mean([table.estimate["difference"] for table in tables])) < 0.3
     assert np.mean([table.estimate.iloc[:2].mean() for table in tables]) > 0.4
+
+
+def test_the_monthly_estimates_cover_their_periods_and_report_the_two_sided_placebo():
+    table = monthly_estimates().set_index("sample")
+    assert table.periods.to_list() == [178, 119, 59, 178, 178] and table.countries.to_list() == [23, 23, 23, 23, 27]
+    assert (table.low < table.estimate).all() and (table.estimate < table.high).all()
+    # The estimates are positive, so counting both signs and dividing by the errors cannot match the one-sided count.
+    assert (table.placebo > table.placebo_one_sided).all()
 
 
 def test_average_ar_uses_no_later_prices_and_matches_a_hand_calculation():

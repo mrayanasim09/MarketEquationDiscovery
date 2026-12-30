@@ -18,6 +18,7 @@ from src.models.paper_tables import (
     nested_tests,
     power_table,
     simulation_table,
+    spillover_table,
     split_table,
 )
 from src.models.v2_2.evaluate import origin_losses
@@ -118,6 +119,13 @@ def test_power_table_repeats_only_the_relative_tests_for_other_own_lags():
                           for own in (0.3, 0.05) for test, reference, tested in keys for shock in ("calm", "surge") for b in (0.0, 0.6) for panel in range(4)])
     lines = power_table(tests).splitlines()[2:]
     assert len(lines) == 8 + 2 and lines[-1].startswith("| Relative, against equal weights, own lag 0.05 | 25% |")
+
+
+def test_spillover_table_shows_intervals_and_leaves_a_missing_placebo_empty():
+    row = {"sample": "all", "periods": 62, "estimate": 0.3, "low": 0.02, "high": 0.58, "placebo": 0.0904, "placebo_one_sided": 0.04}
+    table = spillover_table(pd.DataFrame([row, {**row, "sample": "difference", "placebo": np.nan}]), pd.DataFrame([{**row, "placebo": 0.0041}]))
+    assert _cells(table, "Quarterly, all") == ["62", "0.30 [0.02, 0.58]", "0.09"]
+    assert _cells(table, "Quarterly, difference")[-1] == "" and _cells(table, "Monthly, all")[-1] == "0.004"
 
 
 PAPER = """---

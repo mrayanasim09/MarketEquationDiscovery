@@ -88,3 +88,9 @@ Written on 2026-12-30, before the full run and after the values below were known
 - **The surge.** One regression with separate coefficients inside and outside 2021Q3 to 2023Q4, to test whether they differ.
 - **Intervals** of 95% for every estimate.
 - **The placebo in simulated panels,** with 99 relabellings per panel and an own lag of 0.3.
+
+After a fourth review, also on 2026-12-30:
+
+- **The placebo is the same in every row.** The quarterly regression counted t-statistics on both sides, and the monthly one counted coefficients on one side, so the two could not be compared. Both now use the two-sided t-statistic. The one-sided version is saved as well and stays the rule of the reserved test. With it the monthly p-values are lower (for example 0.004 instead of 0.07 for 2011 to 2020).
+- **No claim about timing.** The estimates before and after 2021 have wide intervals, and no difference between periods is significant in either regression. In one monthly regression with a coefficient per period, the order is even reversed (0.19 to 2020, 0.28 from 2021, t = 0.8). The paper says that the estimates are too imprecise to show a change.
+- The core price index for 2010 to 2025, which the monthly regression reads, is now in the repository. The third run (commit `4eade3e`) is kept as `v2_3_power_third_run`.

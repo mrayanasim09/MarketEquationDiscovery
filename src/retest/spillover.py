@@ -91,18 +91,19 @@ def estimate(
     outcome = residual(within(inflation[origins + horizon]).ravel())
     effects = partner.T @ outcome / (partner**2).sum(0)
 
-    x = partner[:, 0]
-    score = (x * (outcome - effects[0] * x)).reshape(n_origins, n).sum(1)
-    variance = score @ score + 2 * sum(
-        (1 - k / (HAC_LAGS + 1)) * (score[k:] @ score[:-k]) for k in range(1, HAC_LAGS + 1)
+    scores = (partner * (outcome[:, None] - effects * partner)).reshape(n_origins, n, -1).sum(1)
+    variances = (scores**2).sum(0) + 2 * sum(
+        (1 - k / (HAC_LAGS + 1)) * (scores[k:] * scores[:-k]).sum(0) for k in range(1, HAC_LAGS + 1)
     )
-    error = np.sqrt(variance) / (x @ x)
+    errors = np.sqrt(variances) / (partner**2).sum(0)
+    error, t = errors[0], np.abs(effects / errors)
     return {
         "effect": effects[0],
         "error": error,
         "low": effects[0] - 1.645 * error,
         "high": effects[0] + 1.645 * error,
         "placebo_p": (1 + (effects[1:] >= effects[0]).sum()) / (1 + placebos),
+        "placebo_t": (1 + (t[1:] >= t[0]).sum()) / (1 + placebos),  # two-sided on t, for the paper; the decision uses placebo_p
     }
 
 

@@ -1,4 +1,4 @@
-"""Write Tables 1-7 and A1-A4 of paper/manuscript.md from the saved runs.
+"""Write Tables 1-9 and A1-A4 of paper/manuscript.md from the saved runs.
 
 Each table sits between `<!-- table N -->` and `<!-- end table N -->`. Running this
 module replaces what is between the markers; `--check` only compares and exits 1 on

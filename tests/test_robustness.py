@@ -1,10 +1,7 @@
 """Checks for the robustness run and the tables built from it."""
 import numpy as np
-import pandas as pd
 import pytest
-from scipy import stats
 
-from src.models.v2_2.evaluate import interval
 from src.models.v2_2.forecasters import SEASONAL, seasonal_forecast
 from src.models.v2_2.panel import load_panel
 from src.models.v2_2.robustness import linear_forecast
@@ -35,10 +32,3 @@ def test_linear_forecast_uses_no_later_data_and_the_control_ignores_trade():
         control = linear_forecast(panel, 1, t, "identity_no_trade", slopes, 2, True)
         np.testing.assert_array_equal(control, linear_forecast(no_trade, 1, t, "identity_no_trade", slopes, 2, True))
         assert np.abs(base - control).max() > 1e-3
-
-
-def test_interval_excludes_zero_exactly_when_the_test_rejects():
-    edge = stats.t.ppf(0.975, 34)
-    tests = pd.DataFrame({"loss_difference": [-1.0, -1.0], "dm_stat": [-edge * 1.01, -edge * 0.99], "origins": 35})
-    low, high = interval(tests)
-    assert high[0] < 0 < high[1] and (low < 0).all()

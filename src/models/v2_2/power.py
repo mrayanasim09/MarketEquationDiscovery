@@ -14,6 +14,7 @@ import pandas as pd
 from scipy import stats
 
 from src.acquisition.common import sha256
+from src.config import ROOT
 from src.models.results import POWER, Run
 from src.models.v2_2.config import CONFIG
 from src.models.v2_2.evaluate import (
@@ -36,7 +37,7 @@ from src.models.v2_2.graphs import build
 from src.models.v2_2.panel import Panel, load_panel
 from src.models.v2_2.robustness import GRAPHS, rows
 from src.models.v2_2.run import over_origins, task_list
-from src.retest.power import PRICES, setup
+from src.retest.power import PRICES, TRADE, setup
 from src.retest.spillover import estimate
 
 OWN_LAGS, DRAWS, PANEL_DRAWS, BALTICS = (0.3, 0.15, 0.05), 1999, 99, ("EST", "LVA", "LTU")
@@ -129,7 +130,7 @@ def monthly_estimates() -> pd.DataFrame:
         origins = np.flatnonzero((data["months"] >= pd.Period(first, "M")) & (data["months"] <= pd.Period(last, "M")))
         result = estimate(data["y"], data["months"], origins, data["trade"][origins], data["distance"], np.random.default_rng(1))
         out.append({"sample": name, "estimate": result["effect"], "low": result["effect"] - 1.96 * result["error"], "high": result["effect"] + 1.96 * result["error"],
-                    "placebo": result["placebo_p"], "periods": len(origins), "countries": len(data["countries"])})
+                    "placebo": result["placebo_t"], "placebo_one_sided": result["placebo_p"], "periods": len(origins), "countries": len(data["countries"])})
     return pd.DataFrame(out)
 
 
@@ -186,7 +187,8 @@ def main() -> None:
     parser.add_argument("--trial", type=Path, metavar="FOLDER", help="two panels per design, written to FOLDER; skips the commit check")
     parser.add_argument("--workers", type=int, default=5)
     args = parser.parse_args()
-    run = Run(args.trial or POWER, trial=bool(args.trial), design=("docs/research_protocol_v2_3_followup.md",))
+    raw = [str(path) for path in (*PRICES, *TRADE)]  # the monthly regression reads these, so they must be committed too
+    run = Run(args.trial or POWER, trial=bool(args.trial), design=("docs/research_protocol_v2_3_followup.md", *raw))
     panel, numbers = load_panel(), range(2 if args.trial else PANELS)
     estimates, monthly = actual_estimates(panel), monthly_estimates()
     forecasts = pd.concat([rows(panel, h, t, average_ar(panel, h, t), model="average_ar", graph_variant="none", seed="deterministic") for h, t in task_list(panel)])
@@ -194,7 +196,7 @@ def main() -> None:
     energy = pd.concat(over_origins(gcn_with_energy, [(0, "actual"), *((n, shock) for shock in SHOCKS for n in numbers)], args.workers, run))
     if not np.isfinite(forecasts["mean"]).all() or not np.isfinite(energy.mae).all():
         raise RuntimeError("the forecasts are incomplete")
-    run.save({"estimates": estimates, "monthly": monthly, "forecasts": forecasts, "tests": tests, "energy": energy}, core_prices_sha256=sha256(PRICES[1]))
+    run.save({"estimates": estimates, "monthly": monthly, "forecasts": forecasts, "tests": tests, "energy": energy}, raw_sha256={path: sha256(ROOT / path) for path in raw})
 
 
 if __name__ == "__main__":

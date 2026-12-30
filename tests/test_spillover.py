@@ -55,6 +55,15 @@ def test_effect_and_placebos_match_a_plain_regression_with_dummies():
     assert np.isclose(result["placebo_p"], (1 + sum(p >= result["effect"] for p in placebo)) / 6)
 
 
+def test_the_two_sided_placebo_compares_t_statistics():
+    y, months, origins, trade, distance = example(0.1)
+    result = estimate(y, months, origins, trade, distance, np.random.default_rng(3), placebos=5)
+    rng = np.random.default_rng(3)
+    relabelled = [estimate(y, months, origins, trade[:, p][:, :, p], distance, rng, placebos=0) for p in [rng.permutation(len(COUNTRIES)) for _ in range(5)]]
+    size = [abs(r["effect"] / r["error"]) for r in [result, *relabelled]]
+    assert np.isclose(result["placebo_t"], sum(s >= size[0] - 1e-12 for s in size) / 6)
+
+
 def test_planted_effect_is_recovered_on_average():
     runs = [estimate(*example(0.4, seed), np.random.default_rng(1), placebos=99) for seed in range(40)]
     assert abs(np.mean([r["effect"] for r in runs]) - 0.4) < 0.05

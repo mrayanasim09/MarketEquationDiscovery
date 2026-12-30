@@ -70,12 +70,6 @@ def paired_tests(forecasts: pd.DataFrame, horizons: list[int] | None = None, pai
     return result.assign(p_value_bh=by_family["p_value"].transform(adjust), p_value_fixed_bh=by_family["p_value_fixed"].transform(adjust))
 
 
-def interval(tests: pd.DataFrame, level: float = 0.95) -> tuple[pd.Series, pd.Series]:
-    """Confidence limits from the standard error of the Diebold-Mariano test."""
-    margin = stats.t.ppf(0.5 + level / 2, tests.origins - 1) * (tests.loss_difference / tests.dm_stat).abs()
-    return tests.loss_difference - margin, tests.loss_difference + margin
-
-
 def _dm_hln(difference: np.ndarray, horizon: int) -> tuple[float, float]:
     """Diebold-Mariano test with the Harvey-Leybourne-Newbold correction: statistic and two-sided p-value.
 
