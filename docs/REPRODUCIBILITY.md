@@ -17,13 +17,23 @@ cd MarketEquationDiscovery
 
 ## Rebuilding the paper
 
-With the result files in place:
+Put the files from the release in these folders. Files with a prefix lose it.
+
+| Folder in `experiments/results/` | Files in the release | Made by | Time |
+|---|---|---|---|
+| `v2_3/` | `forecasts`, `calibration_forecasts`, `metrics`, `tests` | `src.models.v2_2.run` | under an hour |
+| `v2_3_robustness/` | `graph_forecasts`, `simple_forecasts` | `src.models.v2_2.robustness` | under an hour |
+| `v2_3_extensions/` | `extension_forecasts`, `extension_tests` | `src.models.v2_2.extensions` | under an hour |
+| `v2_3_followup/` | `followup_forecasts` | `src.models.v2_2.followup` | about 20 minutes |
+| `v2_3_simulation/` | `simulation` | `src.models.v2_2.followup --simulate` | two to three hours |
+| `v2_3_power/` | `power_estimates`, `power_monthly`, `power_forecasts`, `power_tests`, `power_energy` | `src.models.v2_2.power` | a few minutes |
+
+To make a folder yourself, run the module in the third column with `.venv/bin/python -m`. Then rebuild the paper:
 
 ```bash
-.venv/bin/python -m src.models.v2_2.robustness  # only if experiments/results/v2_3_robustness/ is missing; under an hour
-.venv/bin/python -m src.models.v2_2.extensions  # only if experiments/results/v2_3_extensions/ is missing; under an hour
 .venv/bin/python -m src.models.paper_figures   # paper/figures/
 .venv/bin/python -m src.models.paper_tables    # tables in paper/manuscript.md
+.venv/bin/python -m src.models.paper_facts     # prints the numbers quoted in the text
 .venv/bin/python paper/build.py                # LaTeX, PDF and Word; needs pandoc and xelatex
 ```
 

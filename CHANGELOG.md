@@ -9,13 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Protocol v2.3 and trade data for all 27 EU countries. The first 20 had been cut off alphabetically.
 - A seasonal mean forecast as a benchmark model and comparator.
-- Code and protocol for a Minnesota BVAR, a global VAR and networks tuned on past data only (`src/models/v2_2/extensions.py`).
+- A Minnesota BVAR, a global VAR and networks tuned on past data only (`src/models/v2_2/extensions.py`), with their protocol. The paper compares them with and without links.
 - One module for paired forecast tests (`src/models/v2_2/evaluate.py`), which now saves fixed-smoothing p-values, and one for saved runs (`src/models/results.py`), which checks file hashes and refuses runs made with other data.
 - The manifests of the runs behind the paper are in the repo.
 - Corrected benchmark in `src/models/v2_2`. The 20-country run (v2.2) is from commit `5c5be77` and the 27-country run (v2.3) from `e2d697c`.
-- The paper reports the v2.3 results, with new tables, figures and conclusions, and Tables 9 and 10 on other training settings and linear models. `src/models/paper_figures.py` replaces `generate_v2_1_manuscript.py`.
+- The paper reports the v2.3 results, with new tables, figures and conclusions. `src/models/paper_figures.py` replaces `generate_v2_1_manuscript.py`.
 - `src/models/paper_tables.py`, which writes the paper's tables from the result files, and `paper/build.py`, which builds the LaTeX, PDF and Word copies.
 - Tests for the graphs, data transformation, paper tables and corrected benchmark. GitHub Actions now runs them.
+- Checks asked for by a critical review (`src/models/v2_2/followup.py`): a seasonal network autoregression, networks that start from the seasonal forecast, an attention network, Clark-West tests, a split of the error into common and country-specific parts, and 600 simulated panels (`--simulate`). `src/models/v2_2/power.py` counts how often each test finds the spillover, estimates it in the actual panel, and forecasts with the EU average in place of a network.
+- `src/models/paper_facts.py`, which prints the numbers that the paper quotes outside its tables.
 - `src/retest`: a draft of the test on 1999-2009 data and a simulation of how often it would detect an effect. Neither has used that data.
 
 ### Fixed
@@ -42,7 +44,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New raw and processed data files are no longer ignored by git.
 - `paper/build.py` takes the PDF's author details from `manuscript.md`.
 
+### Changed
+- The paper is shorter and built around the split of the error. Its tests and intervals use fixed-smoothing critical values. It no longer reports prediction intervals.
+
 ### Removed
+- `methods_appendix.md`, whose settings are now in the paper's Appendix B, and trial files of the first engine in `experiments/results/v2`.
 - The query address repeated on every row of the raw tables, which made the trade table 92 MB. It is in `raw_manifest.json`. The files that the models read did not change.
 - Exact copies of the cover letter, LaTeX file, PDF and reproducibility guide, a trade edge table that no code read, and the second download script.
 - `create_splits.py`, `transform/validate.py` and the four files they wrote, which the benchmark never read; `analyze_v2_1_results.py`; the bootstrap intervals; `environment.yml` and `seaborn`.
@@ -51,6 +57,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The v2.1 engine, its tuning, validators and report script. Their last version is in commit `9deb0a6`.
 - Both `response_to_reviewers.md` files. They answered an AI review of an earlier draft.
 - Five planning documents for designs that were never used or were replaced.
+
+### Errors in earlier drafts
+
+The paper reports the v2.3 runs. Earlier drafts reported two other runs.
+
+The first (v2.1) had the following errors:
+
+
+- In six of seven trade graphs, a country's own inputs had almost no weight, because a self-loop of 1 was added to trade values in euros. Own and partner inputs now have separate parameters.
+- Most graphs weighted export destinations although the argument is about import costs. All trade graphs except `export_share` and `undirected` now use imports.
+- The learned models trained on one more quarter of inflation than the time-series models, and the GCN on three more origins than the other learned models. All models now have the same cutoff, and all learned models the same origins.
+- The ridge model, the VAR with shrinkage and the dynamic factor model had no constant. The dynamic factor model failed at some origins and was replaced by persistence without a record.
+- The interval widths were partly set with outcomes from 2017, inside the test period, and were the same at every horizon.
+- Trade graphs were not tested against the control graph, and each of 20 seeds was tested separately. One draft reported seeds with significant wins over ARIMA; there were none.
+- Drafts described a Minnesota prior, an attention mechanism and tuning that the code did not contain.
+- Four references that could not be verified were removed, and the authors of Kawamoto et al. (2018) were corrected.
+
+The second (v2.2) corrected these errors but had three problems of its own:
+
+- It covered only the first 20 EU members in alphabetical order. Import shares left out the other seven members, which supply about a fifth of the 20 countries' imports from the EU.
+- The dynamic factor model stopped after 50 fitting steps, before it had converged. In that draft it had the lowest MAE at $h = 4$. Fully fitted on the same 20 countries, it does not.
+- Trade weights beat equal weights significantly in four comparisons. The result was not robust to other training settings, which that draft did not report.
 
 ## [2.1.0] - 2026-07-20
 ### Added

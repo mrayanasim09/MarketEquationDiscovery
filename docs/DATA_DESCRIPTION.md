@@ -6,7 +6,7 @@ The panel covers all 27 EU countries: AUT, BEL, BGR, CYP, CZE, DEU, DNK, ESP, ES
 
 | Source | Series |
 |---|---|
-| Eurostat HICP | Monthly index for all items (CP00) and for electricity, gas and other fuels (CP045) |
+| Eurostat HICP | Monthly index for all items (CP00) and for electricity, gas and other fuels (CP045); core prices without energy and food for the monthly estimates in Section 5.6 only |
 | Eurostat Comext | Monthly bilateral goods exports in euros |
 
 Both are revised data, not the figures available at each forecast date. Trade among the first 20 countries in alphabetical order comes from the July 2026 Comext release, and trade with ESP, POL, PRT, ROU, SVK, SVN and SWE from the December 2026 release.

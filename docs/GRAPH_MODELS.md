@@ -1,9 +1,12 @@
 # Graph models
 
-The models are in `src/models/v2_2/forecasters.py` and the graphs in `src/models/v2_2/graphs.py`. Both models are written in plain PyTorch. They have no attention and no dropout.
+The models are in `src/models/v2_2/forecasters.py` and the graphs in `src/models/v2_2/graphs.py`. They are written in plain PyTorch, without dropout.
 
 - **GCN:** one graph convolution with hidden size 16, a ReLU and a linear output. It sees the latest available quarter.
 - **Temporal Graph:** the same convolution on each of the last four quarters, followed by an LSTM and a linear output.
+- **Attention network:** four quarters of input and learned weights on other countries, which start from the graph. It runs only as an anchored network.
+
+The anchored versions of all three predict the difference between inflation and the seasonal-mean forecast (`src/models/v2_2/followup.py`).
 
 The convolution has separate weights for a country's own inputs and for its partners' inputs, so no graph can remove a country's own history.
 

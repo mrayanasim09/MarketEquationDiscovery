@@ -57,6 +57,11 @@ def build_tex(markdown: str, old_tex: str) -> str:
     )
     if titles != body.count("\n**Table "):
         raise ValueError(f"placed {titles} table titles, expected one for each '**Table N' line")
+    # \\keeprows (in the preamble) starts a new page when a table does not fit on what is left of this one.
+    latex_body = re.sub(
+        r"\{\\def\\LTcaptype\{none\}[^\n]*\n\\begin\{longtable\}.*?\\end\{longtable\}",
+        lambda table: f"\\keeprows{{{table[0].count(chr(92) * 2 + chr(10)) + 4}}}\n{table[0]}", latex_body, flags=re.S,
+    )
     return (
         f"{preamble}\\begin{{document}}\n\\maketitle\n\\begin{{abstract}}\n{abstract}\n\\end{{abstract}}\n\n"
         f"{latex_body}\n\\end{{document}}\n"

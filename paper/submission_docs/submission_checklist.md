@@ -1,11 +1,10 @@
 # Submission checklist
 
-- [x] Benchmark rerun with the corrected graphs
-- [x] Paper updated with the new results
-- [ ] Code, including commit `e2d697c`, pushed to the public repository
-- [ ] SSRN entry corrected
+- [x] Paper updated with the results of all six runs
+- [x] Code, including commits `e2d697c`, `2cbafec`, `fa460ae` and `519e1dd`, pushed to the public repository and merged without squashing
+- [ ] SSRN entry corrected (`where_to_submit.md`)
 - [ ] Statement on the use of generative AI confirmed by the author
-- [ ] Result files, including the two robustness files, attached to the v2.3.0 release on GitHub
+- [x] Result files of all six runs attached (names in `docs/REPRODUCIBILITY.md`) to the v2.3.0 release on GitHub
 - [x] Reference list checked against Crossref, arXiv and publisher pages
 - [ ] Suggested reviewers listed
 - [x] Author contributions, data availability and cover letter included

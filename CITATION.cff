@@ -21,9 +21,9 @@ keywords:
   - spatio-temporal forecasting
 abstract: >
   A benchmark of quarterly inflation forecasts for the 27 EU countries, with forecast
-  origins from 2017Q1 to 2025Q3. It compares two graph neural networks on trade
-  graphs with the same networks without trade links, with equal weights, and with
-  thirteen other models.
+  origins from 2017Q1 to 2025Q3. It runs graph neural networks, a global VAR and a network
+  autoregression with trade weights, with equal weights and without links, and
+  compares them with fourteen models that use no links.
 preferred-citation:
   type: article
   authors:

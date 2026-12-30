@@ -1,6 +1,6 @@
 # Benchmark protocol
 
-The protocol is `research_protocol_v2_3.md`, which builds on `research_protocol_v2_2.md`, and the settings are in `src/models/v2_2/config.json`. This page is a summary. `research_protocol_v2_3_extensions.md` adds a Minnesota BVAR, a global VAR and tuned networks; its full run has not been made yet. `research_protocol_v2_1.md` describes the earlier run, whose results the paper no longer uses.
+The protocol is `research_protocol_v2_3.md`, which builds on `research_protocol_v2_2.md`, and the settings are in `src/models/v2_2/config.json`. This page is a summary. `research_protocol_v2_3_extensions.md` adds a Minnesota BVAR, a global VAR and tuned networks, and `research_protocol_v2_3_followup.md` the checks made after a critical review. `research_protocol_v2_1.md` describes the earlier run, whose results the paper no longer uses.
 
 ## At each origin t
 

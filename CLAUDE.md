@@ -24,6 +24,14 @@ ruff check src tests paper --select=E,F,W,I --ignore=E501,E701,E702
 # Minnesota BVAR, global VAR and tuned networks (docs/research_protocol_v2_3_extensions.md); needs committed code
 .venv/bin/python -m src.models.v2_2.extensions
 
+# Checks after the critical review (docs/research_protocol_v2_3_followup.md), then the simulated panels (hours); needs committed code
+.venv/bin/python -m src.models.v2_2.followup
+.venv/bin/python -m src.models.v2_2.followup --simulate
+.venv/bin/python -m src.models.v2_2.power                 # power of the tests and the in-sample regression, minutes
+
+# Numbers quoted in the paper's text
+.venv/bin/python -m src.models.paper_facts
+
 # Rebuild from the v2.3 parquet files: figures, tables in the paper, then tex/pdf/docx
 .venv/bin/python -m src.models.paper_figures
 .venv/bin/python -m src.models.paper_tables          # --check compares without writing
@@ -56,9 +64,10 @@ Edit only `paper/manuscript.md`; `paper/build.py` overwrites every other copy of
 
 ## Results on disk
 
-- `experiments/results/v2_3` and `v2_3_robustness` are for the 27-country run and its checks. The table and figure scripts read them.
+- `experiments/results/v2_3`, `v2_3_robustness` and `v2_3_extensions` (BVAR, global VAR, tuned networks) are for the 27 countries. The table and figure scripts read them. The first comes from commit `e2d697c`, the other two from `2cbafec`. `v2_3_robustness_first_run` is an earlier run of the same checks, without a manifest.
+- `v2_3_followup` (network autoregression, anchored networks) and `v2_3_simulation` (600 simulated panels) come from commit `fa460ae`; `v2_3_power` (power of the tests, in-sample regression, no-network autoregression) from `519e1dd`. The `v2_3_power_first_run`, `_second_run` and `_third_run` folders are earlier versions.
 - `experiments/results/v2_2` is the 20-country run in the v2.2.0 release (commit `5c5be77`); the paper now reports v2_3 (commit `e2d697c`); `v2_2_robustness` holds its checks. `v2_2_first_run` predates the random-graph seeding fix.
-- `experiments/results/v2_1` holds the old run, whose errors are listed in the paper's appendix. Its `manuscript/` folder is the old paper; nothing updates it.
+- `experiments/results/v2_1` holds the old run, whose errors are listed in `CHANGELOG.md`. Its `manuscript/` folder is the old paper; nothing updates it.
 - `research_protocol.md`, `research_protocol_v2.md` and `research_protocol_v2_1.md` in `docs/` are historical.
 
 Paper numbers must come from the parquet files.

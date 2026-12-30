@@ -19,10 +19,11 @@ The raw and processed data are in the repo, so the benchmark needs no download. 
 - `results.py` knows where each saved run is, writes it with its commit and data hashes, and checks both when it is read.
 - `paper_tables.py` writes the result tables into the paper. `paper_figures.py` draws the figures into `paper/figures/`. Both read the v2.3 results.
 - `extensions.py` in `v2_2/` holds the Minnesota BVAR, the global VAR and the tuned networks, and writes to `experiments/results/v2_3_extensions/`.
-- `robustness.py` in `v2_2/` runs the checks made after the main run, and `robustness_report.py` prints the numbers the paper quotes from them.
+- `robustness.py` in `v2_2/` runs the first checks made after the main run. `followup.py` holds the network autoregression, the anchored networks and the simulated panels (`--simulate`). `power.py` counts how often each test finds the simulated spillover and estimates it in the actual panel.
+- `paper_facts.py` prints the numbers that the paper quotes outside its tables.
 
 The v2.1 engine, its tuning and its validators were removed. Their last version is in commit `9deb0a6`.
 
 ## Writing results
 
-The benchmark, the robustness checks and the extensions each write to a folder of their own under `experiments/results/`, and only after every forecast has succeeded. A run stops at the start if its folder already holds results or if `src/` or `data/processed/` has uncommitted changes. Each file records the commit, the configuration hash and the hashes of the data files. The `manifest.json` files are in the repo, so a downloaded result file can be checked.
+The benchmark, the robustness checks, the extensions, the follow-up models, the simulation and the power checks each write to a folder of their own under `experiments/results/`, and only after every forecast has succeeded. A run stops at the start if its folder already holds results or if `src/` or `data/processed/` has uncommitted changes. Each file records the commit, the configuration hash and the hashes of the data files. The `manifest.json` files are in the repo, so a downloaded result file can be checked.
