@@ -49,6 +49,7 @@ NAMES = {
     "bvar": "Minnesota BVAR", "gvar": "Global VAR", "gcn_tuned": "Tuned GCN", "temporal_graph_tuned": "Tuned Temporal Graph",
     "gcn_anchored": "Anchored GCN", "temporal_graph_anchored": "Anchored Temporal Graph", "attention_anchored": "Anchored attention",
     "seasonal_gnar": "Seasonal network AR",
+    "average_ar": "AR with EU average",
 }
 TABLE_1_COUNTRIES = ["AUT", "DEU", "EST", "FRA", "GRC", "HUN", "ITA", "NLD"]
 
@@ -190,15 +191,22 @@ def simulation_table(found: pd.DataFrame) -> str:
 
 def power_table(tests: pd.DataFrame) -> str:
     """How often each test finds the spillover when the model tested is the one that made the panels."""
-    labels = {("mae", "import_share", CONTROL): "MAE, against no links", ("mae without 2022-23", "import_share", CONTROL): "MAE without 2022 and 2023, against no links",
+    labels = {("mae", "import_share", CONTROL): "MAE, against no links", ("mae without 2022-23", "import_share", CONTROL): "MAE without 2022-23, against no links",
               ("relative", "import_share", CONTROL): "Relative, against no links",
               ("relative", "import_share", EQUAL_WEIGHTS): "Relative, against equal weights",
-              ("clark_west", "import_share", CONTROL): "Clark-West, import shares", ("clark_west", "uniform", CONTROL): "Clark-West, equal weights", ("regression", "import_share", CONTROL): "In-sample regression"}
+              ("clark_west", "import_share", CONTROL): "Clark-West, import shares", ("clark_west", "uniform", CONTROL): "Clark-West, equal weights", ("regression", "import_share", CONTROL): "In-sample regression, clustered errors", ("placebo", "import_share", CONTROL): "In-sample regression, placebo"}
     found = tests.groupby(["own", "test", "tested", "reference", "shock", "spillover"])[["change", "found"]].mean()
     designs = [(shock, spillover) for shock in ("calm", "surge") for spillover in sorted(tests.spillover.unique())]
-    rows = [[f"{own:g}", label, *(f"{100 * found.found[(own, *key, *design)]:.0f}%" for design in designs)] for own in sorted(tests.own.unique(), reverse=True)
+    rows = [[label if own == tests.own.max() else f"{label}, own lag {own:g}", *(f"{100 * found.found[(own, *key, *design)]:.0f}%" for design in designs)] for own in sorted(tests.own.unique(), reverse=True)
             for key, label in labels.items() if own == tests.own.max() or key[0] == "relative"]
-    return _markdown(rows, ["Own lag", "Test", *(f"{shock.capitalize()} b={spillover:g}" for shock, spillover in designs)])
+    return _markdown(rows, ["Test", *(f"{shock.capitalize()} b={spillover:g}" for shock, spillover in designs)])
+
+
+def spillover_table(estimates: pd.DataFrame, monthly: pd.DataFrame) -> str:
+    number = lambda value: "" if np.isnan(value) else f"{value:.3f}" if value < 0.01 else f"{value:.2f}"  # noqa: E731
+    rows = [[f"{label}{row.sample}", str(row.periods), f"{row.estimate:.2f} [{row.low:.2f}, {row.high:.2f}]", number(row.placebo)]
+            for label, table in (("Quarterly, ", estimates), ("Monthly, ", monthly)) for row in table.itertuples()]
+    return _markdown(rows, ["Sample", "Periods", "Spillover", "Placebo p"])
 
 
 def linear_table(simple: pd.DataFrame) -> str:
@@ -273,12 +281,12 @@ def all_tables() -> dict[int | str, str]:
     main_run = load(BENCHMARK, "forecasts", FORECAST_COLUMNS)
     primary = paired_tests(main_run, pairs=[pair for pair in comparisons() if pair[0] == "primary"])
     p_adjusted = links_tests(losses, primary)
-    runs = [main_run, *(load(folder, "forecasts", FORECAST_COLUMNS) for folder in (EXTENSIONS, FOLLOWUP))]
+    runs = [main_run, *(load(folder, "forecasts", FORECAST_COLUMNS) for folder in (EXTENSIONS, FOLLOWUP, POWER))]
     return {
         1: data_table(load_panel_table()), 2: accuracy_table(pd.concat(runs)),
         3: interval_table(losses, CONTROL, p_adjusted), 4: interval_table(losses, EQUAL_WEIGHTS, p_adjusted), 5: split_table(specs),
         6: nested_table(nested_tests(specs, linear)), 7: simulation_table(detection(load(SIMULATION, "simulation"))),
-        8: power_table(load(POWER, "tests")),
+        8: power_table(load(POWER, "tests")), 9: spillover_table(load(POWER, "estimates"), load(POWER, "monthly")),
         **graph_tables(load(BENCHMARK, "metrics"), primary), "A4": linear_table(simple),
     }
 

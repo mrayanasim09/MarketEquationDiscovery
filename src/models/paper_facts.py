@@ -20,6 +20,7 @@ from src.models.results import (
     EXTENSIONS,
     FOLLOWUP,
     FORECAST_COLUMNS,
+    POWER,
     ROBUSTNESS,
     SIMULATION,
     load,
@@ -35,8 +36,10 @@ from src.models.v2_2.evaluate import (
     split_error,
 )
 from src.models.v2_2.extensions import comparisons as extension_comparisons
+from src.models.v2_2.followup import seasonal_changes, simulated_panel
 from src.models.v2_2.graphs import build
 from src.models.v2_2.panel import load_panel
+from src.models.v2_2.power import OWN_LAGS
 
 SURGE = [f"{year}Q{quarter}" for year in (2022, 2023) for quarter in range(1, 5)]
 
@@ -124,6 +127,51 @@ def main() -> None:
     country = specs.assign(e=(specs["mean"] - specs.actual).abs()).groupby(["model", "horizon", "country", "graph_variant"]).e.mean().unstack()
     print("countries of 27 with a lower MAE with import shares\n", (country.import_share < country[CONTROL]).groupby(level=[0, 1]).sum().unstack().loc[MODEL_ROWS].to_string())
 
+    print("== Section 5.1: the seasonal autoregression against the networks without links")
+    networks = [m for m in MODEL_ROWS if m not in ("Global VAR", "Seasonal network AR")]
+    best = {h: losses.loc[("Seasonal network AR", h, CONTROL)] for h in HORIZONS}
+    p = pd.Series([fixed_smoothing_p((losses.loc[(m, h, CONTROL)] - best[h]).to_numpy()) for m in networks for h in HORIZONS])
+    print(len(p), "tests, p", round(p.min(), 3), "to", round(p.max(), 3), "smallest adjusted", round(adjust(p).min(), 3))
+    print("network cells with a lower MAE", sum(losses.loc[(m, h, g)].mean() < best[h].mean() for m in networks for h in HORIZONS for g in (CONTROL, EQUAL_WEIGHTS, "import_share")))
+    regressions = origin_losses(simple[simple.model == "linear"], ["setting"])
+    print("regressions with a higher MAE with links", sum(regressions.loc[(k, h, "import_share")].mean() > regressions.loc[(k, h, CONTROL)].mean() for k in regressions.index.unique(0) for h in HORIZONS))
+
+    print("== Section 5.3: no network, only the average of all countries")
+    average = load(POWER, "forecasts")
+    relative = [origin_losses(split_error(part)[1], []) for part in (average, specs[specs.model == "Seasonal network AR"])]
+    print("MAE", origin_losses(average, []).groupby(level=0).mean().round(3).to_dict())
+    total = origin_losses(average, [])
+    for name, other in (("no links", CONTROL), ("import shares", "import_share")):
+        gaps = [(total.loc[(h, "none")] - losses.loc[("Seasonal network AR", h, other)]).to_numpy() for h in HORIZONS]
+        print("MAE less that of the network autoregression with", name, [(round(g.mean(), 3), round(fixed_smoothing_p(g), 2)) for g in gaps])
+    print("relative MAE\n", pd.concat(relative).groupby(level=[0, 1]).mean().unstack().round(3).to_string())
+
+    changes, trade = seasonal_changes(load_panel().prices)[2], load_panel().trade
+    slope = lambda v: (changes[:-1] * v).sum(axis=0) / (changes[:-1] ** 2).sum(axis=0)  # noqa: E731
+    for graph in (CONTROL, "import_share", EQUAL_WEIGHTS):
+        partners = np.stack([build(trade[q], graph, np.random.default_rng(0)) @ changes[q - 1] for q in range(1, len(trade))])[:-1]
+        rest = partners - changes[:-1] * slope(partners)
+        common = (rest * (changes[1:] - changes[:-1] * slope(changes[1:]))).sum() / (rest**2).sum() if rest.any() else 0.0
+        print("network autoregression on the whole sample,", graph, "average own lag", round(slope(changes[1:] - common * partners).mean(), 4), "spillover", round(common, 3))
+
+    print("== Sections 5.5 and 5.6: simulated panels and the regression")
+    tests = load(POWER, "tests")
+    print((100 * tests.groupby(["test", "tested", "reference", "own", "shock", "spillover"]).found.mean()).unstack([4, 5]).round(0).to_string())
+    print(tests.groupby(["test", "tested", "reference", "own", "shock", "spillover"]).change.mean().unstack([4, 5]).round(1).to_string())
+    apart = tests[(tests.test == "relative") & (tests.shock == "surge")]
+    for reference in (CONTROL, EQUAL_WEIGHTS):
+        actual = 100 * (relative[1].loc[(1, "import_share")].mean() / relative[1].loc[(1, reference)].mean() - 1)
+        side = apart[apart.reference == reference]
+        beyond = (side.change <= actual) if actual < 0 else (side.change >= actual)
+        print(reference, "actual change", round(actual, 2), "share of panels beyond it\n", beyond.groupby([side.own, side.spillover]).mean().unstack().to_string())
+    energy = load(POWER, "energy").groupby(["energy", "graph_variant"]).mae.mean().unstack()
+    print("GCN change by energy", (100 * (energy.import_share / energy[CONTROL] - 1)).round(1).to_dict())
+    print(load(POWER, "estimates").iloc[:, :8].round(3).to_string(), "\n", load(POWER, "monthly").iloc[:, :7].round(4).to_string())
+    panel = load_panel()
+    adjusted = seasonal_changes(panel.prices)[2]
+    persistence = lambda x: ((x := x - x.mean(axis=1, keepdims=True))[1:] * x[:-1]).sum() / (x[:-1] ** 2).sum()  # noqa: E731
+    print("persistence of relative changes: actual", round(persistence(adjusted), 2),
+          {own: round(np.mean([persistence(seasonal_changes(simulated_panel(panel, 0.0, "surge", n, own).prices)[2]) for n in range(100)]), 2) for own in OWN_LAGS})
     print("== Section 5.5: simulation\n", detection(load(SIMULATION, "simulation")).round(3).to_string())
 
 

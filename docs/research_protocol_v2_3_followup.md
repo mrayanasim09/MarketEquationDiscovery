@@ -79,3 +79,12 @@ New checks:
 - **The spillover in the actual data.** Least squares of seasonally adjusted price changes on each country's own lag and the import-weighted partners' lag, with quarter effects and errors clustered by quarter. Quarter effects remove everything common to all countries, so only the trade pattern identifies the coefficient. Samples: all quarters, before 2021, without 2021Q3 to 2023Q4, and without the Baltic countries as importers. The placebo relabels the trade partners at random 2,000 times. This is in-sample and exploratory.
 - **No network.** An AR(1) for the average price change of the 27 countries and one per country for its deviation from it. If this gives the lower relative error that links give, links are not needed for it.
 - **Energy.** The GCN with and without import shares on 100 surge panels without a spillover, once with energy that follows the surge and once with calm energy. Also on the actual data with the simulation's two seeds and yearly training.
+
+## 7. Added after the third review
+
+Written on 2026-12-30, before the full run and after the values below were known, except the power of the placebo, which the reviewer had measured with a rough version. The run of section 6 (commit `670146f`) is kept as `v2_3_power_second_run`.
+
+- **Monthly estimates.** Section 6 estimated the spillover on quarterly data only. A monthly regression for the same years already existed in `src/retest`, where it was used to plan the reserved test, and its result differs: it is larger before 2021 than after and passes its placebo test. The paper now reports it. It has 23 countries (without the Baltic countries and Romania), own inflation at five lags, distance-weighted foreign inflation, month effects and country-by-calendar-month effects. It was chosen after many tries on these data. The version with all 27 countries is new.
+- **The surge.** One regression with separate coefficients inside and outside 2021Q3 to 2023Q4, to test whether they differ.
+- **Intervals** of 95% for every estimate.
+- **The placebo in simulated panels,** with 99 relabellings per panel and an own lag of 0.3.

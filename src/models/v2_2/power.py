@@ -1,6 +1,6 @@
 """What the tests in the paper could have found: python -m src.models.v2_2.power
 
-The design is in sections 5 and 6 of docs/research_protocol_v2_3_followup.md. It estimates the spillover in the actual
+The design is in sections 5 to 7 of docs/research_protocol_v2_3_followup.md. It estimates the spillover in the actual
 panel, counts how often each test finds a known one in simulated panels, and forecasts with the EU average in place
 of a network. All of it was added after the main results were known.
 """
@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from src.acquisition.common import sha256
 from src.models.results import POWER, Run
 from src.models.v2_2.config import CONFIG
 from src.models.v2_2.evaluate import (
@@ -35,23 +36,18 @@ from src.models.v2_2.graphs import build
 from src.models.v2_2.panel import Panel, load_panel
 from src.models.v2_2.robustness import GRAPHS, rows
 from src.models.v2_2.run import over_origins, task_list
+from src.retest.power import PRICES, setup
+from src.retest.spillover import estimate
 
-OWN_LAGS, DRAWS, BALTICS = (0.3, 0.15, 0.05), 2000, ("EST", "LVA", "LTU")
+OWN_LAGS, DRAWS, PANEL_DRAWS, BALTICS = (0.3, 0.15, 0.05), 1999, 99, ("EST", "LVA", "LTU")
 SURGE = ("2021Q3", "2023Q4")
 NO_LINKS, EQUAL = "identity_no_trade", "uniform"
 
 
-def spillover(panel: Panel, keep: np.ndarray | None = None, countries: np.ndarray | None = None, draws: int = 0) -> dict[str, float]:
-    """Least squares of seasonally adjusted price changes on the import-weighted partners' last change.
-
-    Each country has its own lag, and quarter effects take out everything common to all countries, so only the trade
-    pattern identifies the coefficient. Errors are clustered by quarter. With draws, the placebo gives the share of
-    random relabellings of the trade partners with a t statistic at least as large. keep marks price changes by quarter.
-    """
-    n = len(panel.countries)
-    keep = np.ones(len(panel.quarters) - 1, bool) if keep is None else keep
-    countries = np.ones(n, bool) if countries is None else countries
-    changes, quarters = np.diff(100 * np.log(panel.prices), axis=0), np.arange(1, len(panel.quarters))
+def _regression(panel: Panel, keep: np.ndarray, countries: np.ndarray) -> tuple:
+    """The outcome, a function that turns weights into partner inflation, both net of controls, and the quarter of each row."""
+    n, quarters = len(panel.countries), np.arange(1, len(panel.quarters))
+    changes = np.diff(100 * np.log(panel.prices), axis=0)
     season = np.stack([changes[keep & (quarters % 4 == k)].mean(axis=0) for k in range(4)])
     x = changes - season[quarters % 4]
     weights = np.stack([build(panel.trade[q], "import_share", np.random.default_rng(0)) for q in quarters[:-1]])
@@ -61,18 +57,54 @@ def spillover(panel: Panel, keep: np.ndarray | None = None, countries: np.ndarra
     controls = np.column_stack([np.where(country[:, None] == np.arange(n), x[:-1][used][:, None], 0.0), quarter[:, None] == np.unique(quarter)])
     basis = np.linalg.qr(controls[:, controls.any(axis=0)])[0]
     rest = lambda z: z - basis @ (basis.T @ z)  # noqa: E731
-    y, clusters = rest(x[1:][used]), len(np.unique(quarter))
+    return rest(x[1:][used]), lambda w, scale=1.0: rest((scale * np.einsum("qij,qj->qi", w, x[:-1]))[used]), weights, quarter
+
+
+def _clustered(y: np.ndarray, z: np.ndarray, quarter: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Least squares coefficients and their covariance, clustered by quarter."""
+    inverse, clusters = np.linalg.inv(z.T @ z), len(np.unique(quarter))
+    slopes = inverse @ z.T @ y
+    scores = np.stack([np.bincount(quarter, column * (y - z @ slopes)) for column in z.T])
+    return slopes, inverse @ (scores @ scores.T) @ inverse * clusters / (clusters - 1)
+
+
+def spillover(panel: Panel, keep: np.ndarray | None = None, countries: np.ndarray | None = None, draws: int = 0) -> dict[str, float]:
+    """Least squares of seasonally adjusted price changes on the import-weighted partners' last change.
+
+    Each country has its own lag, and quarter effects take out everything common to all countries, so only the trade
+    pattern identifies the coefficient. With draws, the placebo p-value counts the random relabellings of the trade
+    partners with a t statistic at least as large. keep marks price changes by quarter.
+    """
+    keep = np.ones(len(panel.quarters) - 1, bool) if keep is None else keep
+    countries = np.ones(len(panel.countries), bool) if countries is None else countries
+    y, partners, weights, quarter = _regression(panel, keep, countries)
 
     def fit(w: np.ndarray) -> tuple[float, float]:
-        z = rest(np.einsum("qij,qj->qi", w, x[:-1])[used])
-        slope = z @ y / (z @ z)
-        scores = np.bincount(quarter, z * (y - slope * z))
-        return slope, slope / np.sqrt((scores**2).sum() * clusters / (clusters - 1)) * (z @ z)
+        slopes, covariance = _clustered(y, partners(w)[:, None], quarter)
+        return slopes[0], np.sqrt(covariance[0, 0])
 
-    slope, t = fit(weights)
+    (slope, error), clusters = fit(weights), len(np.unique(quarter))
     rng = np.random.default_rng(0)
-    placebo = [abs(fit(weights[:, order][:, :, order])[1]) >= abs(t) for order in (rng.permutation(n) for _ in range(draws))]
-    return {"estimate": slope, "t": t, "p_value": 2 * stats.t.sf(abs(t), clusters - 1), "placebo": np.mean(placebo) if draws else np.nan, "quarters": clusters}
+    relabelled = (fit(weights[:, order][:, :, order]) for order in (rng.permutation(len(countries)) for _ in range(draws)))
+    larger = sum(abs(b / e) >= abs(slope / error) for b, e in relabelled)
+    margin = stats.t.ppf(0.975, clusters - 1) * error
+    return {"estimate": slope, "low": slope - margin, "high": slope + margin, "t": slope / error, "p_value": 2 * stats.t.sf(abs(slope / error), clusters - 1),
+            "placebo": (1 + larger) / (1 + draws) if draws else np.nan, "periods": clusters}
+
+
+def surge_difference(panel: Panel) -> pd.DataFrame:
+    """The coefficient outside and inside 2021Q3 to 2023Q4, and the difference, from one regression."""
+    n, names = len(panel.countries), np.array([str(q) for q in panel.quarters[2:]])
+    y, partners, weights, quarter = _regression(panel, np.ones(len(names) + 1, bool), np.ones(n, bool))
+    inside = ((names >= SURGE[0]) & (names <= SURGE[1]))[:, None]
+    slopes, covariance = _clustered(y, np.column_stack([partners(weights, ~inside), partners(weights, inside)]), quarter)
+    out = []
+    for name, c in (("outside 2021Q3-2023Q4", (1, 0)), ("inside 2021Q3-2023Q4", (0, 1)), ("difference", (-1, 1))):
+        slope, error = np.dot(c, slopes), np.sqrt(c @ covariance @ np.array(c))
+        margin = stats.t.ppf(0.975, len(names) - 1) * error
+        out.append({"sample": name, "estimate": slope, "low": slope - margin, "high": slope + margin, "t": slope / error,
+                    "p_value": 2 * stats.t.sf(abs(slope / error), len(names) - 1), "placebo": np.nan, "periods": len(names)})
+    return pd.DataFrame(out)
 
 
 def actual_estimates(panel: Panel) -> pd.DataFrame:
@@ -81,7 +113,24 @@ def actual_estimates(panel: Panel) -> pd.DataFrame:
     samples = {"all quarters": (always, everywhere), "before 2021": (names < "2021", everywhere),
                "without 2021Q3-2023Q4": ((names < SURGE[0]) | (names > SURGE[1]), everywhere),
                "without the Baltic countries": (always, ~np.isin(panel.countries, BALTICS))}
-    return pd.DataFrame([{"sample": name, **spillover(panel, *sample, draws=DRAWS)} for name, sample in samples.items()])
+    single = pd.DataFrame([{"sample": name, **spillover(panel, *sample, draws=DRAWS)} for name, sample in samples.items()])
+    return pd.concat([single, surge_difference(panel)], ignore_index=True)
+
+
+def monthly_estimates() -> pd.DataFrame:
+    """The regression drafted for the reserved test, on the 2010-2025 data from which its hypothesis came."""
+    out = []
+    for name, series, group, first, last in (
+        ("all items, 2011-2025", "HICP_CP00_INDEX", "23", "2011-02", "2025-11"), ("all items, 2011-2020", "HICP_CP00_INDEX", "23", "2011-02", "2020-12"),
+        ("all items, 2021-2025", "HICP_CP00_INDEX", "23", "2021-01", "2025-11"), ("core, 2011-2025", "HICP_CORE_INDEX", "23", "2011-02", "2025-11"),
+        ("all items, 2011-2025, 27 countries", "HICP_CP00_INDEX", "27", "2011-02", "2025-11"),
+    ):
+        data = setup(group, series)
+        origins = np.flatnonzero((data["months"] >= pd.Period(first, "M")) & (data["months"] <= pd.Period(last, "M")))
+        result = estimate(data["y"], data["months"], origins, data["trade"][origins], data["distance"], np.random.default_rng(1))
+        out.append({"sample": name, "estimate": result["effect"], "low": result["effect"] - 1.96 * result["error"], "high": result["effect"] + 1.96 * result["error"],
+                    "placebo": result["placebo_p"], "periods": len(origins), "countries": len(data["countries"])})
+    return pd.DataFrame(out)
 
 
 def average_ar(panel: Panel, h: int, t: int) -> np.ndarray:
@@ -111,8 +160,10 @@ def panel_tests(job: tuple[int, float, str, float]) -> pd.DataFrame:
         found.append((test, "import_share", reference, 100 * (tested.mean() / other.mean() - 1), tested.mean() < other.mean() and fixed_smoothing_p(tested - other) < 0.05))
     for graph in ("import_share", EQUAL):
         found.append(("clark_west", graph, NO_LINKS, np.nan, clark_west(part[graph], part[NO_LINKS])[1] < 0.05))
-    inside = spillover(panel)
-    found.append(("regression", "import_share", NO_LINKS, inside["estimate"], inside["estimate"] > 0 and inside["p_value"] < 0.05))
+    fitted = spillover(panel, draws=PANEL_DRAWS if own == OWN_LAGS[0] else 0)
+    found.append(("regression", "import_share", NO_LINKS, fitted["estimate"], fitted["estimate"] > 0 and fitted["p_value"] < 0.05))
+    if own == OWN_LAGS[0]:
+        found.append(("placebo", "import_share", NO_LINKS, fitted["estimate"], fitted["estimate"] > 0 and fitted["placebo"] <= 0.05))
     return pd.DataFrame(found, columns=["test", "tested", "reference", "change", "found"]).assign(panel=number, spillover=size, shock=shock, own=own)
 
 
@@ -137,13 +188,13 @@ def main() -> None:
     args = parser.parse_args()
     run = Run(args.trial or POWER, trial=bool(args.trial), design=("docs/research_protocol_v2_3_followup.md",))
     panel, numbers = load_panel(), range(2 if args.trial else PANELS)
-    estimates = actual_estimates(panel)
+    estimates, monthly = actual_estimates(panel), monthly_estimates()
     forecasts = pd.concat([rows(panel, h, t, average_ar(panel, h, t), model="average_ar", graph_variant="none", seed="deterministic") for h, t in task_list(panel)])
     tests = pd.concat(over_origins(panel_tests, [(n, b, shock, own) for own in OWN_LAGS for shock in SHOCKS for b in SPILLOVERS for n in numbers], args.workers, run))
     energy = pd.concat(over_origins(gcn_with_energy, [(0, "actual"), *((n, shock) for shock in SHOCKS for n in numbers)], args.workers, run))
     if not np.isfinite(forecasts["mean"]).all() or not np.isfinite(energy.mae).all():
         raise RuntimeError("the forecasts are incomplete")
-    run.save({"estimates": estimates, "forecasts": forecasts, "tests": tests, "energy": energy})
+    run.save({"estimates": estimates, "monthly": monthly, "forecasts": forecasts, "tests": tests, "energy": energy}, core_prices_sha256=sha256(PRICES[1]))
 
 
 if __name__ == "__main__":
