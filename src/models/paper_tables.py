@@ -190,14 +190,15 @@ def simulation_table(found: pd.DataFrame) -> str:
 
 def power_table(tests: pd.DataFrame) -> str:
     """How often each test finds the spillover when the model tested is the one that made the panels."""
-    labels = {("relative", "import_share", CONTROL): "Relative error, import shares against no links",
-              ("relative", "import_share", EQUAL_WEIGHTS): "Relative error, import shares against equal weights",
-              ("clark_west", "import_share", CONTROL): "Clark-West, import shares", ("clark_west", "uniform", CONTROL): "Clark-West, equal weights"}
-    found = tests.groupby(["test", "tested", "reference", "shock", "spillover"])[["change", "found"]].mean()
+    labels = {("mae", "import_share", CONTROL): "MAE, against no links", ("mae without 2022-23", "import_share", CONTROL): "MAE without 2022 and 2023, against no links",
+              ("relative", "import_share", CONTROL): "Relative, against no links",
+              ("relative", "import_share", EQUAL_WEIGHTS): "Relative, against equal weights",
+              ("clark_west", "import_share", CONTROL): "Clark-West, import shares", ("clark_west", "uniform", CONTROL): "Clark-West, equal weights", ("regression", "import_share", CONTROL): "In-sample regression"}
+    found = tests.groupby(["own", "test", "tested", "reference", "shock", "spillover"])[["change", "found"]].mean()
     designs = [(shock, spillover) for shock in ("calm", "surge") for spillover in sorted(tests.spillover.unique())]
-    cell = lambda row: f"{100 * row.found:.0f}%" if np.isnan(row.change) else f"{row.change:+.1f} ({100 * row.found:.0f}%)"  # noqa: E731
-    return _markdown([[label, *(cell(found.loc[(*key, *design)]) for design in designs)] for key, label in labels.items()],
-                     ["Test", *(f"{shock.capitalize()} b={spillover:g}" for shock, spillover in designs)])
+    rows = [[f"{own:g}", label, *(f"{100 * found.found[(own, *key, *design)]:.0f}%" for design in designs)] for own in sorted(tests.own.unique(), reverse=True)
+            for key, label in labels.items() if own == tests.own.max() or key[0] == "relative"]
+    return _markdown(rows, ["Own lag", "Test", *(f"{shock.capitalize()} b={spillover:g}" for shock, spillover in designs)])
 
 
 def linear_table(simple: pd.DataFrame) -> str:

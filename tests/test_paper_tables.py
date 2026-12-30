@@ -111,12 +111,13 @@ def test_detection_counts_only_significant_gains():
     assert _cells(table, "GCN, no links")[1].endswith("(100%)") and _cells(table, "GCN, equal weights")[1] == "+0.0 (0%)"
 
 
-def test_power_table_shows_the_change_only_for_the_relative_error():
-    keys = [("relative", "identity_no_trade", "import_share"), ("relative", "uniform", "import_share"), ("clark_west", "identity_no_trade", "import_share"), ("clark_west", "identity_no_trade", "uniform")]
-    tests = pd.DataFrame([{"test": test, "reference": reference, "tested": tested, "shock": shock, "spillover": b, "panel": panel, "found": panel == 0,
-                           "change": -2.0 if test == "relative" else np.nan} for test, reference, tested in keys for shock in ("calm", "surge") for b in (0.0, 0.6) for panel in range(4)])
-    table = power_table(tests)
-    assert _cells(table, "Relative error, import shares against equal weights") == ["-2.0 (25%)"] * 4 and _cells(table, "Clark-West, equal weights") == ["25%"] * 4
+def test_power_table_repeats_only_the_relative_tests_for_other_own_lags():
+    keys = [("mae", "identity_no_trade", "import_share"), ("mae without 2022-23", "identity_no_trade", "import_share"), ("relative", "identity_no_trade", "import_share"), ("relative", "uniform", "import_share"),
+            ("clark_west", "identity_no_trade", "import_share"), ("clark_west", "identity_no_trade", "uniform"), ("regression", "identity_no_trade", "import_share")]
+    tests = pd.DataFrame([{"own": own, "test": test, "reference": reference, "tested": tested, "shock": shock, "spillover": b, "panel": panel, "found": panel == 0, "change": -2.0}
+                          for own in (0.3, 0.05) for test, reference, tested in keys for shock in ("calm", "surge") for b in (0.0, 0.6) for panel in range(4)])
+    lines = power_table(tests).splitlines()[2:]
+    assert len(lines) == 7 + 2 and lines[-1].startswith("| 0.05 | Relative, against equal weights | 25% |")
 
 
 PAPER = """---

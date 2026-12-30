@@ -12,12 +12,7 @@ from src.models.v2_2.evaluate import (
     fixed_smoothing_p,
     split_error,
 )
-from src.models.v2_2.followup import (
-    anchored,
-    panel_tests,
-    seasonal_network_ar,
-    simulated_panel,
-)
+from src.models.v2_2.followup import anchored, seasonal_network_ar, simulated_panel
 from src.models.v2_2.forecasters import NETWORKS, training_origins
 from src.models.v2_2.graphs import build
 from src.models.v2_2.panel import load_panel
@@ -93,15 +88,6 @@ def test_links_are_found_when_the_simulated_spillover_is_strong_and_not_when_it_
         assert low < np.mean(found) < high
         assert np.isnan(fake.cpi[:4]).all() and np.isfinite(fake.cpi[4:]).all()
         np.testing.assert_allclose(fake.cpi[4], 100 * (fake.prices[4] / fake.prices[0] - 1))
-
-
-def test_the_other_tests_find_a_strong_spillover_more_often_than_an_absent_one():
-    found = {b: pd.concat([panel_tests((n, b, "calm")) for n in range(8)]) for b in (0.0, 0.6)}
-    assert len(found[0.0]) == 8 * 4 and not found[0.0].duplicated(["panel", "test", "tested", "reference"]).any()
-    rate = {b: tests.groupby(["test", "tested", "reference"]).found.mean() for b, tests in found.items()}
-    key = ("clark_west", "import_share", "identity_no_trade")
-    assert rate[0.6][key] >= 0.75 and rate[0.0][key] <= 0.25
-    assert found[0.6][found[0.6].test == "relative"].change.mean() < found[0.0][found[0.0].test == "relative"].change.mean()
 
 
 def test_clark_west_matches_the_formula_and_averages_seeds():

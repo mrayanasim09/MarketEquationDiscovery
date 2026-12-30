@@ -62,3 +62,20 @@ Written on 2026-12-30, after the results of section 3 and a rough version of the
 In the surge designs no model found a spillover against no links in any panel, whatever its size. The simulation had tested only the realised error. The paper also uses the Clark-West test and the relative part of the error, so the same 600 panels are now used to see how often those find the spillover. Only the seasonal network autoregression is run, because it made the panels and takes a minute.
 
 Reported: how often each test is significant at the unadjusted 5% level, and the change in the relative error. With b = 0 every finding against equal weights and in the Clark-West test is a false alarm. A lower relative error against no links with b = 0 shows that this comparison alone is not evidence of a spillover.
+
+## 6. Added after the second review
+
+Written on 2026-12-30, before the full run of `src/models/v2_2/power.py` and after the reviewer's rough versions of every item below were known. Section 5 was first run with an own lag of 0.3 only (commit `0747b1e`); that folder is kept as `v2_3_power_first_run`, and this run replaces it.
+
+Two corrections to the sections above:
+
+- The Clark-West range of 0.03 to 0.13 quoted at the top covered several models. For the global VAR alone it is 0.09 to 0.13.
+- Section 3 calls simulated energy inflation "an independent panel". Its country noise is independent, but in the surge designs it follows the same actual common path as inflation. The surge panels also share that path with each other, so they show one surge with 100 draws of country noise.
+
+New checks:
+
+- **Own lag.** The value 0.3 in section 3 was a judgement and not an estimate. Section 5 is repeated with 0.15 and 0.05. The networks are not run again.
+- **Two more tests on the panels.** The MAE without the origins in 2022 and 2023, and the regression described next.
+- **The spillover in the actual data.** Least squares of seasonally adjusted price changes on each country's own lag and the import-weighted partners' lag, with quarter effects and errors clustered by quarter. Quarter effects remove everything common to all countries, so only the trade pattern identifies the coefficient. Samples: all quarters, before 2021, without 2021Q3 to 2023Q4, and without the Baltic countries as importers. The placebo relabels the trade partners at random 2,000 times. This is in-sample and exploratory.
+- **No network.** An AR(1) for the average price change of the 27 countries and one per country for its deviation from it. If this gives the lower relative error that links give, links are not needed for it.
+- **Energy.** The GCN with and without import shares on 100 surge panels without a spillover, once with energy that follows the surge and once with calm energy. Also on the actual data with the simulation's two seeds and yearly training.
