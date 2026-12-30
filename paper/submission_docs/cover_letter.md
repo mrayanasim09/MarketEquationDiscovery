@@ -16,7 +16,7 @@ The paper also asks what such a sample could have shown. In simulated panels tha
 
 The paper follows Angelopoulos et al. (2026), who forecast euro-area inflation with a pooled neural network in your journal. It adds the controls that a study of an economic network needs: the same model without links, the same model with equal weights, and simulated panels that show what each test can find.
 
-Two points matter for your decision. The test period was known when the study was designed, and parts of the analysis were added after earlier results; Section 4.7 describes the order. The sample is short and has one inflation surge, so the confidence intervals are wide.
+The test period was known when the study was designed, and parts of the analysis were added after earlier results; Section 4.7 describes the order. The sample is short and has one inflation surge, so the confidence intervals are wide.
 
 The manuscript replaces a working paper on SSRN (7009041), which covered 23 economies with different data and advised central banks to track the structure of trade networks. The new results give no support for that advice, and the manuscript says so. It is not under review elsewhere.
 
