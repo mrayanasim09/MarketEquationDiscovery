@@ -1,0 +1,20 @@
+{
+  "source_identifier": "eurostat_comext_total_exports_sk_2010_2025_2026_12_16",
+  "provider": "Eurostat",
+  "dataset_name": "Comext EU trade since 1988 by HS2-4-6 and CN8 (DS-045409)",
+  "frequency": "monthly",
+  "coverage_description": "Reporter SK; 26 EU partners; monthly export flow 2; product TOTAL; VALUE_IN_EUROS; 2010-01 through 2025-12",
+  "release_lag_description": "Eurostat Comext response states updated=2026-12-16T11:00:00+0100; archive is a current-release snapshot, not a historical-vintage reconstruction.",
+  "license_note": "Eurostat reuse policy: https://ec.europa.eu/eurostat/en/help/copyright-notice",
+  "source_url": "https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?reporter=SK&partner=ES&partner=PL&partner=PT&partner=RO&partner=SI&partner=SE&partner=AT&partner=BE&partner=BG&partner=HR&partner=CY&partner=CZ&partner=DK&partner=EE&partner=FI&partner=FR&partner=DE&partner=HU&partner=IE&partner=IT&partner=LV&partner=LT&partner=LU&partner=MT&partner=NL&partner=GR&freq=M&product=TOTAL&flow=2&indicators=VALUE_IN_EUROS&sinceTimePeriod=2010-01&untilTimePeriod=2025-12",
+  "source_release_date": "2026-12-16",
+  "retrieved_at": "2026-12-29T17:24:44.190284+00:00",
+  "local_file": "data/raw/v2/trade/comext/eurostat_comext_total_exports_sk_2010_2025_2026_12_16.json",
+  "sha256": "db0b5e6e6b9566e76d42b60c16e553c460a1686721d791fd27de8a6793906c27",
+  "response_metadata": {
+    "http_status": "200",
+    "content_type": "application/json",
+    "etag": "",
+    "last_modified": ""
+  }
+}

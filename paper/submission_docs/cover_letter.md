@@ -1,22 +1,26 @@
 # Cover letter
 
-**Title:** Temporal Architecture or Trade Topology? A Pseudo-Out-of-Sample Ablation of Spatio-Temporal Graph Neural Networks for EU Inflation Forecasting  
+**Title:** Do Trade Networks Help Graph Neural Networks Forecast Inflation? Evidence from a Short Panel of 27 European Union Countries  
 **Author:** Rayyan Asim  
 **Date:** December 2026
 
 Dear Editor,
 
-Please consider the enclosed manuscript for publication.
+Please consider the enclosed manuscript for publication in the *Journal of Forecasting*.
 
-The paper asks whether bilateral trade networks help graph neural networks forecast quarterly inflation in 20 European Union countries. Two graph networks are run on five trade graphs and compared with the same networks without trade links and with equal weights. Twelve other models are run for comparison, among them ARIMA and a constant forecast of 2%. Forecast origins run from 2017Q1 to 2025Q3, at horizons of one, two and four quarters.
+The paper asks whether trade links between countries help models forecast quarterly inflation in the 27 European Union countries. Fifteen model versions, from small graph neural networks to a global VAR, are each run with import shares, with equal weights and without links.
 
-No trade graph improved on the version without links in either network at any horizon. The differences are not statistically significant, but the 95% confidence intervals exclude an improvement of more than 0.08 percentage points in mean absolute error. Trade weights beat equal weights significantly in 4 of 30 comparisons, by about 1% of the error at most.
+Adding import shares never lowers the mean absolute error significantly, and in 41 of 45 comparisons the error is higher than without links. The paper then splits the error. The part common to all countries is higher with links in all 45 comparisons. The country-specific part is lower in 35, but equal weights do at least as well in 41, so this gain does not depend on who trades with whom.
 
-These results replace those in earlier public drafts, which contained errors in the graph construction and the information given to each model. An appendix lists the corrections. The manuscript also says that the test period was known when the design was corrected.
+The paper also asks what such a sample could have shown. In simulated panels that follow the actual path of common inflation, the comparison with a model without links never detects a spillover, even a strong one. We therefore present the main result as an absence of evidence. In-sample regressions have more power. Their estimates of the spillover are positive but imprecise, and the regressions were chosen or added after seeing these data.
 
-An earlier working paper from this project (SSRN 7009041) covered 23 economies with different data and advised central banks to track the structure of trade networks. The EU results give no support for that advice, and the manuscript says so.
+The paper follows Angelopoulos et al. (2026), who forecast euro-area inflation with a pooled neural network in your journal. It adds the controls that a study of an economic network needs: the same model without links, the same model with equal weights, and simulated panels that show what each test can find.
 
-The code, configuration, data and result files are public.
+Two points matter for your decision. The test period was known when the study was designed, and parts of the analysis were added after earlier results; Section 4.7 describes the order. The sample is short and has one inflation surge, so the confidence intervals are wide.
+
+The manuscript replaces a working paper on SSRN (7009041), which covered 23 economies with different data and advised central banks to track the structure of trade networks. The new results give no support for that advice, and the manuscript says so. It is not under review elsewhere.
+
+The code, protocols, data and result files are in a public repository (release v2.3.0).
 
 Yours sincerely,
 

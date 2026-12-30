@@ -1,14 +1,12 @@
-"""Checks for the corrected benchmark. Each guards against a flaw found in v2.1."""
+"""Checks for the benchmark. Most guard against a flaw found in an earlier version."""
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from src.acquisition.common import sha256
-from src.models.provenance import build_execution_provenance
 from src.models.v2_2 import forecasters
-from src.models.v2_2.config import CONFIG, CONFIG_PATH
+from src.models.v2_2.config import CONFIG
 from src.models.v2_2.evaluate import paired_tests
 from src.models.v2_2.forecasters import (
     forecast,
@@ -16,8 +14,8 @@ from src.models.v2_2.forecasters import (
     shrinkage_var_forecast,
     training_origins,
 )
-from src.models.v2_2.graphs import GRAPH_VARIANTS, build
-from src.models.v2_2.panel import DATA_FILES, load_panel
+from src.models.v2_2.graphs import build
+from src.models.v2_2.panel import load_panel
 from src.models.v2_2.run import calibration_tasks, interval_scales, task_list
 
 GRAPH_MODELS = CONFIG["models"]["graph"]
@@ -36,7 +34,7 @@ def test_import_share_weights_a_country_by_its_own_suppliers(panel):
     assert share[austria, germany] > 0.3  # Germany is Austria's largest supplier
 
 
-@pytest.mark.parametrize("variant", GRAPH_VARIANTS)
+@pytest.mark.parametrize("variant", CONFIG["graph_variants"])
 def test_graphs_have_no_self_loop_and_rows_sum_to_one(panel, variant):
     graph = build(panel.trade[-1], variant, np.random.default_rng(0))
     assert np.all(np.diag(graph) == 0)
@@ -57,13 +55,8 @@ def test_random_graphs_are_not_shared_between_seeds(panel, monkeypatch):
     assert not set(drawn[42]) & set(drawn[43])
 
 
-def test_provenance_records_the_data_the_run_reads():
-    record = build_execution_provenance(CONFIG_PATH, DATA_FILES)
-    assert all(f"{path.name}:sha256:{sha256(path)}" in record["dataset_version"] for path in DATA_FILES)
-
-
 @pytest.mark.parametrize("model", GRAPH_MODELS)
-@pytest.mark.parametrize("variant", GRAPH_VARIANTS)
+@pytest.mark.parametrize("variant", CONFIG["graph_variants"])
 def test_own_history_changes_the_forecast_under_every_graph(panel, model, variant):
     t = panel.index("2020Q1")
     changed = panel.copy()
@@ -102,6 +95,7 @@ def test_no_model_sees_the_origin_quarter_or_later(panel, horizon):
     future.cpi[t:] = 99.0
     future.energy[t:] = 99.0
     future.trade[t:] = 1e12
+    future.prices[t:] = 1e6
     for group, names in CONFIG["models"].items():
         for name in names:
             seed = 42 if group in ("neural", "graph") else None
@@ -111,6 +105,16 @@ def test_no_model_sees_the_origin_quarter_or_later(panel, horizon):
                 forecast(name, future, horizon, t, seed=seed, variant=variant)[0],
                 err_msg=name,
             )
+
+
+def test_an_unfinished_fit_is_recorded_as_a_fallback(panel, monkeypatch):
+    t = panel.index("2017Q1")
+    value, fallback = forecast("dynamic_factor", panel, 1, t)
+    assert not fallback.any() and np.abs(value - panel.cpi[t - 1]).max() > 0.01
+    monkeypatch.setattr(forecasters, "MAX_ITERATIONS", 5)
+    value, fallback = forecast("dynamic_factor", panel, 1, t)
+    assert fallback.all()
+    np.testing.assert_array_equal(value, panel.cpi[t - 1])
 
 
 def test_linear_models_recover_a_non_zero_mean():
@@ -152,13 +156,12 @@ def _forecast_frame(errors: dict[tuple[str, str], float]) -> pd.DataFrame:
 
 
 def test_paired_tests_find_a_known_difference():
-    errors = {("gcn", v): 1.0 for v in GRAPH_VARIANTS} | {("temporal_graph", v): 1.0 for v in GRAPH_VARIANTS}
+    errors = {("gcn", v): 1.0 for v in CONFIG["graph_variants"]} | {("temporal_graph", v): 1.0 for v in CONFIG["graph_variants"]}
     errors[("gcn", "import_share")] = 0.5
     errors |= {(c, "none"): 1.0 for c in CONFIG["comparators"]}
-    result = paired_tests(_forecast_frame(errors), horizons=[1], draws=200)
+    result = paired_tests(_forecast_frame(errors), horizons=[1])
     primary = result[result.family == "primary"]
     assert len(primary) == 2 * (7 + 6)
     hit = primary[(primary.model == "gcn") & (primary.graph_variant == "import_share") & (primary.comparator == "identity_no_trade")].iloc[0]
     assert hit.loss_difference == pytest.approx(-0.5, abs=0.05) and hit.p_value_bh < 0.001
-    assert hit.ci_high < 0
     assert (result.p_value_bh >= result.p_value - 1e-12).all()

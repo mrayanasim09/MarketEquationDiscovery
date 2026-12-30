@@ -7,11 +7,8 @@ import json
 from pathlib import Path
 from typing import Any, Iterable
 
-from src.acquisition.common import ACQUISITION_RECORDS_DIR, V2_RAW, sha256
+from src.acquisition.common import ACQUISITION_RECORDS_DIR, sha256
 from src.config import ROOT
-
-MACRO_FILE = V2_RAW / "macro" / "macro_observations.csv"
-TRADE_FILE = V2_RAW / "trade" / "trade_observations.csv"
 
 
 def load_verified_record(source_identifier: str) -> dict[str, Any]:
@@ -78,7 +75,6 @@ def macro_row(record: dict[str, Any], *, entity_id: str, observation_date: str, 
         "frequency": str(record["frequency"]),
         "source_release_date": str(record["source_release_date"]),
         "source_identifier": str(record["source_identifier"]),
-        "source_url": str(record["source_url"]),
         "retrieved_at": str(record["retrieved_at"]),
         "observation_status": "observed",
         "missing_reason": "",
@@ -95,7 +91,6 @@ def trade_row(record: dict[str, Any], *, exporter: str, importer: str, observati
         "frequency": str(record["frequency"]),
         "source_release_date": str(record["source_release_date"]),
         "source_identifier": str(record["source_identifier"]),
-        "source_url": str(record["source_url"]),
         "retrieved_at": str(record["retrieved_at"]),
         "observation_status": "observed",
         "missing_reason": "",

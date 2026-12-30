@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import logging
 import warnings
+from collections.abc import Callable
+from dataclasses import dataclass
 
 import numpy as np
 import torch
@@ -24,7 +26,21 @@ from src.models.v2_2.panel import Panel
 
 LOG = logging.getLogger(__name__)
 LOOKBACK = 4
+SEASONAL = ("all years", "last five years", "scaled to 2% a year")  # the benchmark uses the first; robustness.py uses all three
+MAX_ITERATIONS = 1000  # the statsmodels default of 50 is too few for the dynamic factor model
 PARAMETERS = CONFIG["parameters"]
+
+
+@dataclass(frozen=True)
+class Training:
+    """How a graph model is trained. The defaults are the benchmark's settings."""
+    steps: int = PARAMETERS["network"]["epochs"]
+    hidden: int = PARAMETERS["network"]["hidden_dim"]
+    scale_target: bool = False
+    weight_decay: float = 0.0
+    anchored: bool = False  # predict the difference from the seasonal forecast
+
+
 GROUP = {name: group for group, names in CONFIG["models"].items() for name in names}
 
 
@@ -58,6 +74,30 @@ class TemporalGraph(nn.Module):
         origins, quarters, countries, hidden = h.shape
         h = h.transpose(1, 2).reshape(origins * countries, quarters, hidden)
         return self.head(self.lstm(h)[0][:, -1]).reshape(origins, countries)
+
+
+class AttentionNetwork(nn.Module):
+    """Learned weights on other countries: a softmax over a score plus the log of the graph weight."""
+
+    def __init__(self, inputs: int, hidden: int):
+        super().__init__()
+        flat = LOOKBACK * inputs
+        self.own = nn.Linear(flat, hidden)
+        self.neighbours = nn.Linear(flat, hidden, bias=False)
+        self.query = nn.Linear(flat, hidden, bias=False)
+        self.key = nn.Linear(flat, hidden, bias=False)
+        self.head = nn.Linear(hidden, 1)
+
+    def forward(self, x: torch.Tensor, graph: torch.Tensor) -> torch.Tensor:
+        x, graph = x.transpose(1, 2).flatten(2), graph[:, -1]
+        linked = graph > 0
+        score = self.query(x) @ self.key(x).transpose(1, 2) / self.query.out_features**0.5
+        score = (score + torch.log(torch.where(linked, graph, 1.0))).masked_fill(~linked, -1e9)
+        weights = torch.softmax(score, dim=-1) * linked  # a country without links gets nothing from the others
+        return self.head(torch.relu(self.own(x) + weights @ self.neighbours(x))).squeeze(-1)
+
+
+NETWORKS = {"gcn": GCN, "temporal_graph": TemporalGraph, "attention": AttentionNetwork}
 
 
 def training_origins(panel: Panel, horizon: int, t: int) -> list[int]:
@@ -109,13 +149,37 @@ def shrinkage_var_forecast(history: np.ndarray, steps: int, penalty: float) -> n
     return state
 
 
+def seasonal_forecast(index: np.ndarray, h: int, t: int, version: str = SEASONAL[0]) -> np.ndarray:
+    """Year-over-year inflation in t+h: known price changes, then each country's average change for that season."""
+    log = np.log(index[:t])
+    quarters = np.arange(1, t)
+    changes = np.diff(log, axis=0)
+    if version == "last five years":
+        quarters, changes = quarters[-20:], changes[-20:]
+    season = np.stack([changes[quarters % 4 == k].mean(axis=0) for k in range(4)])
+    if version == "scaled to 2% a year":
+        season += (np.log(1.02) - season.sum(axis=0)) / 4
+    for q in range(t, t + h + 1):
+        log = np.vstack([log, log[-1] + season[q % 4]])
+    return 100 * (np.exp(log[t + h] - log[t + h - 4]) - 1)
+
+
+def _finished(fit):
+    """statsmodels only warns when the optimiser stops early; here that counts as a failed fit."""
+    if not fit.mle_retvals["converged"]:
+        raise RuntimeError("the fit stopped before it converged")
+    return fit
+
+
 def _arima(series: np.ndarray, steps: int) -> float:
-    fits = [ARIMA(series, order=(p, 0, 0)).fit() for p in range(1, PARAMETERS["arima"]["max_lags"] + 1)]
-    return float(min(fits, key=lambda fit: fit.aic).forecast(steps)[-1])
+    fits = [ARIMA(series, order=(p, 0, 0)).fit(method_kwargs={"maxiter": MAX_ITERATIONS}) for p in range(1, PARAMETERS["arima"]["max_lags"] + 1)]
+    finished = [fit for fit in fits if fit.mle_retvals["converged"]]  # none left raises, which counts as a failed fit
+    return float(min(finished, key=lambda fit: fit.aic).forecast(steps)[-1])
 
 
 def _ets(series: np.ndarray, steps: int) -> float:
-    return float(ETSModel(series, error="add", trend=None, seasonal=None).fit(disp=False).forecast(steps)[-1])
+    fit = ETSModel(series, error="add", trend=None, seasonal=None).fit(disp=False, maxiter=MAX_ITERATIONS)
+    return float(_finished(fit).forecast(steps)[-1])
 
 
 def _dynamic_factor(history: np.ndarray, steps: int) -> np.ndarray:
@@ -125,8 +189,21 @@ def _dynamic_factor(history: np.ndarray, steps: int) -> np.ndarray:
     # Default starting values can be non-stationary, which makes the constrained fit refuse to start.
     start = np.array(DynamicFactor(series, enforce_stationarity=False, **options).start_params)
     start[-1] = np.clip(start[-1], -0.95, 0.95)  # the last parameter is the factor's autoregression
-    fit = DynamicFactor(series, **options).fit(start_params=start, disp=False)
+    fit = _finished(DynamicFactor(series, **options).fit(start_params=start, disp=False, maxiter=MAX_ITERATIONS))
     return mean + scale * np.asarray(fit.forecast(steps))[-1]
+
+
+def attempt(name: str, fit: Callable, *args):
+    """What the fit returns, or None if it fails or is not finite. The caller then uses the last value and flags it."""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            value = fit(*args)
+    except Exception as error:  # statsmodels raises many types; every failure is flagged
+        LOG.warning("%s failed: %s", name, error)
+        return None
+    parts = value if isinstance(value, tuple) else (value,)
+    return value if all(np.isfinite(part).all() for part in parts) else None
 
 
 def _classical(name: str, history: np.ndarray, steps: int) -> tuple[np.ndarray, np.ndarray]:
@@ -138,19 +215,9 @@ def _classical(name: str, history: np.ndarray, steps: int) -> tuple[np.ndarray, 
     if name == "persistence":
         return last.copy(), failed
 
-    def attempt(fit, *args) -> np.ndarray | float | None:
-        try:
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                value = fit(*args)
-        except Exception as error:  # statsmodels raises many types; every failure is flagged
-            LOG.warning("%s failed: %s", name, error)
-            return None
-        return value if np.isfinite(value).all() else None
-
     if name in ("arima", "ets"):
         fit = _arima if name == "arima" else _ets
-        values = [attempt(fit, history[:, i], steps) for i in range(len(last))]
+        values = [attempt(name, fit, history[:, i], steps) for i in range(len(last))]
         failed = np.array([value is None for value in values])
         return np.array([previous if value is None else value for value, previous in zip(values, last, strict=True)]), failed
     fits = {
@@ -158,18 +225,8 @@ def _classical(name: str, history: np.ndarray, steps: int) -> tuple[np.ndarray, 
         "shrinkage_var": lambda: shrinkage_var_forecast(history, steps, PARAMETERS["shrinkage_var"]["penalty"]),
         "dynamic_factor": lambda: _dynamic_factor(history, steps),
     }
-    value = attempt(fits[name])
+    value = attempt(name, fits[name])
     return (last.copy(), ~failed) if value is None else (value, failed)
-
-
-def _fit_graph(model: nn.Module, x: np.ndarray, graph: np.ndarray, y: np.ndarray) -> nn.Module:
-    tensors = [torch.tensor(item, dtype=torch.float32) for item in (x, graph, y)]
-    optimizer = torch.optim.Adam(model.parameters(), lr=PARAMETERS["network"]["learning_rate"])
-    for _ in range(PARAMETERS["network"]["epochs"]):
-        optimizer.zero_grad()
-        torch.mean((model(*tensors[:2]) - tensors[2]) ** 2).backward()
-        optimizer.step()
-    return model
 
 
 def _predict(model: nn.Module, *inputs: np.ndarray) -> np.ndarray:
@@ -177,21 +234,61 @@ def _predict(model: nn.Module, *inputs: np.ndarray) -> np.ndarray:
         return model(*(torch.tensor(item, dtype=torch.float32) for item in inputs)).numpy().astype(float)
 
 
+def graph_network(name: str, panel: Panel, horizon: int, train: list[int], new: list[int], seed: int, variant: str,
+                  training: Training, stops: tuple[int, ...] = (), train_panel: Panel | None = None) -> dict[int, np.ndarray]:
+    """Train on the origins in train and forecast those in new: {steps: [origin, country]}.
+
+    stops adds forecasts from earlier in the same training run, which makes tuning the number of steps cheap.
+    """
+    train_panel = train_panel or panel
+    def anchor(source: Panel, origins: list[int]) -> np.ndarray:
+        return np.stack([seasonal_forecast(source.prices, horizon, s) for s in origins]) if training.anchored else np.zeros((len(origins), len(panel.countries)))
+
+    y = train_panel.cpi[[s + horizon for s in train]] - anchor(train_panel, train)
+    seed_everything(seed)
+    x, x_new = _standardise(_sequences(train_panel, train), _sequences(panel, new))
+
+    def graphs(source: Panel, origins: list[int]) -> np.ndarray:
+        # A quarter keeps its random graph. [seed, q], not seed + q: the sum gives one seed's graph to the next.
+        return np.stack([[build(source.trade[q], variant, np.random.default_rng([seed, q])) for q in range(s - LOOKBACK, s)] for s in origins])
+
+    graph, graph_new = graphs(train_panel, train), graphs(panel, new)
+    centre, scale = (y.mean(), y.std()) if training.scale_target else (0.0, 1.0)
+    network = NETWORKS[name](2, training.hidden)
+    inputs, weights, target = (torch.tensor(item, dtype=torch.float32) for item in (x, graph, (y - centre) / scale))
+    optimizer = torch.optim.Adam(network.parameters(), lr=PARAMETERS["network"]["learning_rate"], weight_decay=training.weight_decay)
+    start, out = anchor(panel, new), {}
+    for step in range(1, training.steps + 1):
+        optimizer.zero_grad()
+        torch.mean((network(inputs, weights) - target) ** 2).backward()
+        optimizer.step()
+        if step in stops or step == training.steps:
+            out[step] = start + centre + scale * _predict(network, x_new, graph_new)
+    return out
+
+
 def forecast(name: str, panel: Panel, horizon: int, t: int, seed: int | None = None, variant: str = "none",
-             train_panel: Panel | None = None) -> tuple[np.ndarray, np.ndarray]:
+             train_panel: Panel | None = None, training: Training | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Return one forecast per country and a flag for forecasts that fell back to persistence.
 
     train_panel lets a test change the inputs at t without changing the training rows.
+    training changes how the graph models are trained; the benchmark leaves it out.
     """
     group = GROUP[name]
+    if name == "seasonal":
+        return seasonal_forecast(panel.prices, horizon, t), np.zeros(len(panel.countries), dtype=bool)
     if group == "classical":
         history = panel.cpi[:t]
         return _classical(name, history[np.isfinite(history).all(axis=1)], horizon + 1)
 
     train_panel = train_panel or panel
     origins = training_origins(train_panel, horizon, t)
-    y = train_panel.cpi[[s + horizon for s in origins]]
     no_fallback = np.zeros(len(panel.countries), dtype=bool)
+    if group == "graph":
+        training = training or Training()
+        return graph_network(name, panel, horizon, origins, [t], seed, variant, training, train_panel=train_panel)[training.steps][0], no_fallback
+
+    y = train_panel.cpi[[s + horizon for s in origins]]
     if seed is not None:
         seed_everything(seed)
 
@@ -208,17 +305,7 @@ def forecast(name: str, panel: Panel, horizon: int, t: int, seed: int | None = N
         return _predict(network, x_new), no_fallback
 
     x, x_new = _standardise(_sequences(train_panel, origins), _sequences(panel, [t]))
-    hidden = PARAMETERS["network"]["hidden_dim"]
-    if group == "neural":
-        by_country = [np.swapaxes(item, 1, 2).reshape(-1, LOOKBACK, 2) for item in (x, x_new)]
-        network = {"lstm": SequenceLSTM, "tcn": TemporalConvNet}[name](2, hidden)
-        fit_neural(network, by_country[0], y.ravel(), PARAMETERS["network"]["epochs"], PARAMETERS["network"]["learning_rate"])
-        return _predict(network, by_country[1]), no_fallback
-
-    def graphs(source: Panel, origin: int) -> np.ndarray:
-        # A quarter keeps its random graph. [seed, q], not seed + q: the sum gives one seed's graph to the next.
-        return np.stack([build(source.trade[q], variant, np.random.default_rng([seed, q])) for q in range(origin - LOOKBACK, origin)])
-
-    graph, graph_new = np.stack([graphs(train_panel, s) for s in origins]), graphs(panel, t)[None]
-    network = _fit_graph({"gcn": GCN, "temporal_graph": TemporalGraph}[name](2, hidden), x, graph, y)
-    return _predict(network, x_new, graph_new)[0], no_fallback
+    by_country = [np.swapaxes(item, 1, 2).reshape(-1, LOOKBACK, 2) for item in (x, x_new)]
+    network = {"lstm": SequenceLSTM, "tcn": TemporalConvNet}[name](2, PARAMETERS["network"]["hidden_dim"])
+    fit_neural(network, by_country[0], y.ravel(), PARAMETERS["network"]["epochs"], PARAMETERS["network"]["learning_rate"])
+    return _predict(network, by_country[1]), no_fallback

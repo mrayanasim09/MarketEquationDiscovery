@@ -8,9 +8,11 @@ import torch
 from torch import nn
 
 
-def seed_everything(seed:int)->dict:
-    random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
-    return {"seed":seed,"python_seed":seed,"numpy_seed":seed,"torch_seed":seed}
+def seed_everything(seed: int) -> None:
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+
 
 def fit_neural(model: nn.Module, x: np.ndarray, y: np.ndarray, epochs: int, learning_rate: float) -> nn.Module:
     model.train()

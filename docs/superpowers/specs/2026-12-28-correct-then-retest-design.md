@@ -1,6 +1,6 @@
 # Correct the benchmark, then retest trade spillovers on unseen data
 
-Status, 2026-12-29: the author approved the direction and asked to continue with Stage A. The paper, clean-up and v2.2 code are done, but the full v2.2 run is not. `docs/research_protocol_v2_2.md` records the final Stage A design, including changes from this document. Stage B has not started.
+Status, 2026-12-29: Stage A is done, and `docs/research_protocol_v2_2.md` records its final design, including changes from this document. Stage B is on hold by the author's decision, because the test would detect an effect of 0.30 in only 60% to 88% of simulated runs (B5). The script and its simulation exist, nothing is frozen, and no 1999-2009 value has been seen. The unseen data can be used once, so it stays closed until there is a stronger design.
 
 `docs/research_protocol_v2_1.md` stays unchanged as the record of what was run for v2.1.
 
@@ -135,11 +135,16 @@ Trade weights use the previous four complete quarters, so forecast origins run f
 
 ### B3. Primary specification
 
+The code is `src/retest/spillover.py`.
+
 - **Outcome:** month-on-month log change in HICP, one month ahead.
 - **Regressor of interest:** import-share-weighted inflation of the other countries in the current month.
 - **Controls:** own inflation at lags 0, 1, 2, 11 and 12; inverse-distance-weighted foreign inflation; month effects; country-by-calendar-month effects.
-- **Countries:** the 27, less Estonia, Latvia and Lithuania, which drive much of the exploratory estimate. That leaves 24.
+- **Countries:** 23. The Baltics are left out because they drive much of the exploratory estimate. Romania is left out because its inflation was falling from very high levels around 2000, which raises the false-alarm rate (B5). Both choices were made before any 1999-2009 value was seen.
+- **Missing trade:** a missing value counts as zero, and the script reports how many there are.
 - **Inference:** a one-sided placebo test with 1,999 random relabellings of the trade network, plus a 90% interval from Driscoll-Kraay standard errors with 12 lags.
+
+On 2010-2025 data the estimate for the 23 countries is 0.23 (90% interval 0.12 to 0.35, placebo p = 0.014). For the 17 countries that suggested the hypothesis it was 0.30. The 2010-2025 data is where the hypothesis came from, so neither figure is evidence for it.
 
 ### B4. Decision rule
 
@@ -149,30 +154,39 @@ Trade weights use the previous four complete quarters, so forecast origins run f
 | No meaningful effect | Upper bound below 0.15 | Report the null |
 | Inconclusive | Anything else | Report it as inconclusive, with no rescue specification |
 
-The 0.15 cutoff is a judgement: roughly half the exploratory estimate. The author sets the final value before the freeze.
+The 0.15 cutoff is a judgement. It was set at half the first exploratory estimate of 0.30. The author sets the final value before the freeze.
+
+If the result is "supported", the core-inflation check in B8 decides how it is described. If the core estimate is not above zero at the 90% level, the paper says that the effect may come from energy and food prices.
 
 ### B5. How well the test works
 
-Simulated 200 times per case, with 119 months and 17 countries (the original 20 less the Baltics). The range covers two ways of generating data.
+`src/retest/power.py` simulates 119 months for 23 countries with their real trade links, 600 times per row, and applies the rule in B4. Shocks are drawn from 2010-2025 residuals, either one month at a time or in six-month blocks.
 
-| True effect | Placebo test and t-test both pass |
-|---|---|
-| 0 (false alarm) | 1% to 7% |
-| 0.15 | 11% to 36% |
-| 0.30 | 54% to 82% |
+| True effect | Shocks | Supported | No meaningful effect | Inconclusive |
+|---|---|---|---|---|
+| 0 | months | 6% | 51% | 42% |
+| 0 | blocks | 1% | 56% | 43% |
+| 0.15 | months | 40% | 12% | 47% |
+| 0.15 | blocks | 16% | 16% | 69% |
+| 0.23 | months | 70% | 3% | 27% |
+| 0.23 | blocks | 38% | 4% | 58% |
+| 0.30 | months | 88% | 0% | 12% |
+| 0.30 | blocks | 60% | 1% | 39% |
 
-These figures leave out the 0.15 minimum, so "Supported" will be rarer, especially when the true effect is near 0.15. When there is truly no effect, the test says so only 42% to 47% of the time. An inconclusive result is therefore a real possibility.
-
-This is weaker than the sub-agent's earlier estimate of 58% at half the effect. Using 24 countries should help, but that has not been simulated.
+- **The likely effect is nearer 0.23 than 0.30, or smaller.** The hypothesis was picked because its estimate was large, and such estimates tend to shrink. With 23 countries it is 0.33 for 2011-2020 and 0.17 (placebo p = 0.15) for 2021-2025.
+- **An earlier version of this table was too high.** It gave 77% to 93% for an effect of 0.30, because a gravity equation stood in for the trade of six countries.
+- **Falling inflation causes false alarms.** If one country's inflation starts well above normal and falls back over five years, "supported" appears more often with no true effect: up to 13% for a fall of 2.5 points a month in Romania, before it was left out, and up to 10% for a fall of 1 point in Slovakia. Controls for a country's average inflation over the past year, or for country trends, did not fix this.
+- **Core inflation as the primary outcome does not solve it.** Detection of a 0.30 effect would be 74% to 84%, but false alarms would reach 10%, and 12% with a fall in Slovakia.
+- **A stricter placebo mark costs too much.** With the stand-in trade data, p < 0.025 cut detection of a 0.30 effect with block shocks from 77% to 62%.
 
 ### B6. Steps before the freeze
 
-1. Search the literature on trade and inflation spillovers. Stop if the question is already answered.
-2. Download 2010-2025 trade data for the seven missing countries. This period is already exploratory.
-3. Re-estimate on 2010-2025 with all 27 countries, and repeat the simulation at 24.
-4. If the chance of detecting a 0.30 effect is below 80%, bring that to the author before freezing.
+1. Search the literature on trade and inflation spillovers. Done in part: Altansukh et al. (2017) does not answer the question. See `docs/literature_trade_spillovers.md`.
+2. Download 2010-2025 trade data for the seven missing countries, and core HICP for all 27. Done with `src/retest/download.py`, which refuses earlier dates until the freeze. On 2026-12-30 the script was extended to request all 702 country pairs and the all-items index, because the frozen test needs both before 2010 and the first version would have counted trade among the other 20 countries as zero. The files are in `data/raw/retest`, which git ignores.
+3. Re-estimate on 2010-2025 with 23 countries, and repeat the simulation with real trade data. Done.
+4. If the chance of detecting a 0.30 effect is below 80%, bring that to the author before freezing. It is 60% to 88%, and the author chose to hold the test.
 5. Read Eurostat's notes on pre-2010 HICP method changes, such as the treatment of seasonal sales prices.
-6. Write the test as one script. Check that it runs end to end on 2010-2025 data.
+6. Write the test as one script. Done, and it runs end to end on 2010-2025 data.
 
 ### B7. Freeze and run
 
@@ -186,10 +200,12 @@ If the script crashes on a data-format problem, fix only that, and publish the f
 
 These are reported next to the primary result and cannot change the decision:
 
-- the Baltics included
+- core inflation (all items less energy and food) as outcome, regressor and control. On 2010-2025 data the estimate is 0.33 (placebo p = 0.0005)
+- own and partner household-energy inflation as added controls. On 2010-2025 data the estimate becomes 0.31
+- Romania included, and the Baltics included
 - the original 20 countries, less the Baltics
-- seasonal adjustment using only past data
 - origins from 2002 on
+- seasonal adjustment using only past data
 - no distance control
 - three months ahead
 - one-month-ahead forecast errors for own-only, uniform and trade weights

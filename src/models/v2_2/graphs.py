@@ -7,10 +7,6 @@ from __future__ import annotations
 
 import numpy as np
 
-from src.models.v2_2.config import CONFIG
-
-GRAPH_VARIANTS = tuple(CONFIG["graph_variants"])
-
 
 def row_normalize(a: np.ndarray) -> np.ndarray:
     """Divide each row by its sum; a row of zeros stays zero."""

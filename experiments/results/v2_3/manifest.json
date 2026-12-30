@@ -1,0 +1,684 @@
+{
+  "run_id": "v2-e2d697ced64b-39eb226f092b-2026-12-29T184502.437107+0000",
+  "git_commit": "e2d697ced64bdeefdb24fb87b9feadbbd6e9b608",
+  "dataset_version": "countries.json:sha256:0d0cfad2205980b8ff247b16f6dca8ebffb21bc18e82fb7a6decb60073055ade quarters.json:sha256:b6f3f44269ca33d410cc28505b8b903a7f17438ea8e99adce6973d945d9e9048 quarterly_feature_panel.csv:sha256:05a46a314246d296d5173d21bbc321275996d7cf7680ee3c06f036fb925820b0 adjacency_directed_trade_eur.npy:sha256:432d6788d113c487f3812a60224e0356c762d9c3a377ce760af9a731f36c957f",
+  "configuration_id": "sha256:39eb226f092b643ced82903c31260ae80fe0013123be2d0e5a09b850f25d8bb5",
+  "execution_timestamp": "2026-12-29T18:45:02.437107+00:00",
+  "config": {
+    "version": "2.3",
+    "horizons": [
+      1,
+      2,
+      4
+    ],
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61
+    ],
+    "calibration_origins": [
+      "2015Q1",
+      "2016Q4"
+    ],
+    "test_origins": [
+      "2017Q1",
+      "2025Q3"
+    ],
+    "models": {
+      "classical": [
+        "constant",
+        "seasonal",
+        "persistence",
+        "arima",
+        "var",
+        "shrinkage_var",
+        "ets",
+        "dynamic_factor"
+      ],
+      "regression": [
+        "ridge",
+        "gradient_boosting"
+      ],
+      "neural": [
+        "mlp",
+        "lstm",
+        "tcn"
+      ],
+      "graph": [
+        "gcn",
+        "temporal_graph"
+      ]
+    },
+    "parameters": {
+      "constant": {
+        "value": 2.0
+      },
+      "arima": {
+        "max_lags": 4
+      },
+      "var": {
+        "lags": 1
+      },
+      "shrinkage_var": {
+        "penalty": 1.0
+      },
+      "ridge": {
+        "penalty": 1.0
+      },
+      "gradient_boosting": {
+        "max_iter": 100,
+        "learning_rate": 0.05,
+        "l2_regularization": 1.0,
+        "random_state": 0
+      },
+      "network": {
+        "hidden_dim": 16,
+        "epochs": 30,
+        "learning_rate": 0.01
+      }
+    },
+    "graph_variants": [
+      "import_share",
+      "export_share",
+      "undirected",
+      "log_trade",
+      "top_k_incoming",
+      "degree_preserving_random",
+      "uniform",
+      "identity_no_trade"
+    ],
+    "comparators": [
+      "constant",
+      "seasonal",
+      "arima",
+      "ets",
+      "dynamic_factor",
+      "ridge",
+      "gradient_boosting",
+      "lstm",
+      "tcn"
+    ],
+    "false_discovery_rate": 0.05
+  },
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61
+  ],
+  "minutes": 20.8,
+  "fallback_share": {},
+  "interval_scales": [
+    {
+      "model": "arima",
+      "graph_variant": "none",
+      "horizon": 1,
+      "scale": 0.8063238305157386
+    },
+    {
+      "model": "arima",
+      "graph_variant": "none",
+      "horizon": 2,
+      "scale": 0.9942739253372715
+    },
+    {
+      "model": "arima",
+      "graph_variant": "none",
+      "horizon": 4,
+      "scale": 1.3769825072843551
+    },
+    {
+      "model": "constant",
+      "graph_variant": "none",
+      "horizon": 1,
+      "scale": 2.0653547594288617
+    },
+    {
+      "model": "constant",
+      "graph_variant": "none",
+      "horizon": 2,
+      "scale": 2.075958831663521
+    },
+    {
+      "model": "constant",
+      "graph_variant": "none",
+      "horizon": 4,
+      "scale": 2.0462848161077494
+    },
+    {
+      "model": "dynamic_factor",
+      "graph_variant": "none",
+      "horizon": 1,
+      "scale": 0.826143031217608
+    },
+    {
+      "model": "dynamic_factor",
+      "graph_variant": "none",
+      "horizon": 2,
+      "scale": 0.8882981423758418
+    },
+    {
+      "model": "dynamic_factor",
+      "graph_variant": "none",
+      "horizon": 4,
+      "scale": 0.9151467403074519
+    },
+    {
+      "model": "ets",
+      "graph_variant": "none",
+      "horizon": 1,
+      "scale": 0.6974830993126194
+    },
+    {
+      "model": "ets",
+      "graph_variant": "none",
+      "horizon": 2,
+      "scale": 0.762703560797311
+    },
+    {
+      "model": "ets",
+      "graph_variant": "none",
+      "horizon": 4,
+      "scale": 0.907238689066848
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "degree_preserving_random",
+      "horizon": 1,
+      "scale": 0.7315898990898498
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "degree_preserving_random",
+      "horizon": 2,
+      "scale": 0.769910174725
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "degree_preserving_random",
+      "horizon": 4,
+      "scale": 0.9075851910210174
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "export_share",
+      "horizon": 1,
+      "scale": 0.7397812031963941
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "export_share",
+      "horizon": 2,
+      "scale": 0.7817356506678313
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "export_share",
+      "horizon": 4,
+      "scale": 0.9465417700897942
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "identity_no_trade",
+      "horizon": 1,
+      "scale": 0.7163443279809513
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "identity_no_trade",
+      "horizon": 2,
+      "scale": 0.7552896669082255
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "identity_no_trade",
+      "horizon": 4,
+      "scale": 0.8888366079439315
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "import_share",
+      "horizon": 1,
+      "scale": 0.73311722111499
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "import_share",
+      "horizon": 2,
+      "scale": 0.7747125194220026
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "import_share",
+      "horizon": 4,
+      "scale": 0.9435444869811411
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "log_trade",
+      "horizon": 1,
+      "scale": 0.7275320793196268
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "log_trade",
+      "horizon": 2,
+      "scale": 0.7715557874951922
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "log_trade",
+      "horizon": 4,
+      "scale": 0.9228040127181982
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "top_k_incoming",
+      "horizon": 1,
+      "scale": 0.7364372436685673
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "top_k_incoming",
+      "horizon": 2,
+      "scale": 0.7742227938145149
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "top_k_incoming",
+      "horizon": 4,
+      "scale": 0.9315152810694932
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "undirected",
+      "horizon": 1,
+      "scale": 0.7347654285181734
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "undirected",
+      "horizon": 2,
+      "scale": 0.7766113469626091
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "undirected",
+      "horizon": 4,
+      "scale": 0.9422024868403532
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "uniform",
+      "horizon": 1,
+      "scale": 0.7260950765595395
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "uniform",
+      "horizon": 2,
+      "scale": 0.7705885280472646
+    },
+    {
+      "model": "gcn",
+      "graph_variant": "uniform",
+      "horizon": 4,
+      "scale": 0.9207854354910379
+    },
+    {
+      "model": "gradient_boosting",
+      "graph_variant": "none",
+      "horizon": 1,
+      "scale": 0.7062654443476004
+    },
+    {
+      "model": "gradient_boosting",
+      "graph_variant": "none",
+      "horizon": 2,
+      "scale": 0.787017739154433
+    },
+    {
+      "model": "gradient_boosting",
+      "graph_variant": "none",
+      "horizon": 4,
+      "scale": 0.9118587724006383
+    },
+    {
+      "model": "lstm",
+      "graph_variant": "none",
+      "horizon": 1,
+      "scale": 0.7910073316730679
+    },
+    {
+      "model": "lstm",
+      "graph_variant": "none",
+      "horizon": 2,
+      "scale": 0.818587446327935
+    },
+    {
+      "model": "lstm",
+      "graph_variant": "none",
+      "horizon": 4,
+      "scale": 0.9002738753452828
+    },
+    {
+      "model": "mlp",
+      "graph_variant": "none",
+      "horizon": 1,
+      "scale": 0.7360056498421631
+    },
+    {
+      "model": "mlp",
+      "graph_variant": "none",
+      "horizon": 2,
+      "scale": 0.7916167258168749
+    },
+    {
+      "model": "mlp",
+      "graph_variant": "none",
+      "horizon": 4,
+      "scale": 0.9071808652062665
+    },
+    {
+      "model": "persistence",
+      "graph_variant": "none",
+      "horizon": 1,
+      "scale": 0.6966417553755685
+    },
+    {
+      "model": "persistence",
+      "graph_variant": "none",
+      "horizon": 2,
+      "scale": 0.7630246149825572
+    },
+    {
+      "model": "persistence",
+      "graph_variant": "none",
+      "horizon": 4,
+      "scale": 0.907638618445418
+    },
+    {
+      "model": "ridge",
+      "graph_variant": "none",
+      "horizon": 1,
+      "scale": 0.6818585572689533
+    },
+    {
+      "model": "ridge",
+      "graph_variant": "none",
+      "horizon": 2,
+      "scale": 0.7172258945420634
+    },
+    {
+      "model": "ridge",
+      "graph_variant": "none",
+      "horizon": 4,
+      "scale": 0.82948498722033
+    },
+    {
+      "model": "seasonal",
+      "graph_variant": "none",
+      "horizon": 1,
+      "scale": 1.0207339016043098
+    },
+    {
+      "model": "seasonal",
+      "graph_variant": "none",
+      "horizon": 2,
+      "scale": 1.4277525745208701
+    },
+    {
+      "model": "seasonal",
+      "graph_variant": "none",
+      "horizon": 4,
+      "scale": 1.83598314858178
+    },
+    {
+      "model": "shrinkage_var",
+      "graph_variant": "none",
+      "horizon": 1,
+      "scale": 0.963165801885915
+    },
+    {
+      "model": "shrinkage_var",
+      "graph_variant": "none",
+      "horizon": 2,
+      "scale": 1.0537495953010274
+    },
+    {
+      "model": "shrinkage_var",
+      "graph_variant": "none",
+      "horizon": 4,
+      "scale": 1.219557062404572
+    },
+    {
+      "model": "tcn",
+      "graph_variant": "none",
+      "horizon": 1,
+      "scale": 0.7109161425156849
+    },
+    {
+      "model": "tcn",
+      "graph_variant": "none",
+      "horizon": 2,
+      "scale": 0.8142580077397746
+    },
+    {
+      "model": "tcn",
+      "graph_variant": "none",
+      "horizon": 4,
+      "scale": 0.9305293021857447
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "degree_preserving_random",
+      "horizon": 1,
+      "scale": 0.7507834070183447
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "degree_preserving_random",
+      "horizon": 2,
+      "scale": 0.790414273649928
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "degree_preserving_random",
+      "horizon": 4,
+      "scale": 0.8664256861641559
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "export_share",
+      "horizon": 1,
+      "scale": 0.7555199928527655
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "export_share",
+      "horizon": 2,
+      "scale": 0.7942006771632758
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "export_share",
+      "horizon": 4,
+      "scale": 0.881783826902817
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "identity_no_trade",
+      "horizon": 1,
+      "scale": 0.7412819502068295
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "identity_no_trade",
+      "horizon": 2,
+      "scale": 0.7821859593390372
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "identity_no_trade",
+      "horizon": 4,
+      "scale": 0.8771834850545389
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "import_share",
+      "horizon": 1,
+      "scale": 0.751036960226712
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "import_share",
+      "horizon": 2,
+      "scale": 0.788667039713204
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "import_share",
+      "horizon": 4,
+      "scale": 0.8797099217322254
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "log_trade",
+      "horizon": 1,
+      "scale": 0.7432490536794285
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "log_trade",
+      "horizon": 2,
+      "scale": 0.7850272639431988
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "log_trade",
+      "horizon": 4,
+      "scale": 0.8672779596689065
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "top_k_incoming",
+      "horizon": 1,
+      "scale": 0.7544307399613215
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "top_k_incoming",
+      "horizon": 2,
+      "scale": 0.7896837620014358
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "top_k_incoming",
+      "horizon": 4,
+      "scale": 0.882784208400506
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "undirected",
+      "horizon": 1,
+      "scale": 0.7523597430940291
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "undirected",
+      "horizon": 2,
+      "scale": 0.7899471171838305
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "undirected",
+      "horizon": 4,
+      "scale": 0.8802160109735055
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "uniform",
+      "horizon": 1,
+      "scale": 0.7424432618463372
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "uniform",
+      "horizon": 2,
+      "scale": 0.7842096068821599
+    },
+    {
+      "model": "temporal_graph",
+      "graph_variant": "uniform",
+      "horizon": 4,
+      "scale": 0.8652669758560262
+    },
+    {
+      "model": "var",
+      "graph_variant": "none",
+      "horizon": 1,
+      "scale": 1.4726204485412535
+    },
+    {
+      "model": "var",
+      "graph_variant": "none",
+      "horizon": 2,
+      "scale": 2.0969705429376626
+    },
+    {
+      "model": "var",
+      "graph_variant": "none",
+      "horizon": 4,
+      "scale": 1.5092139899981334
+    }
+  ],
+  "output_sha256": {
+    "calibration_forecasts": "50b9ae4cf6869c4ace7724d2dda679052a9cd4fff95b5d24ce8f25896f83ae68",
+    "forecasts": "bd4f1883fbfaf3e7882d2aea98b03f547110683bc753fb328228ba8b76b5c411",
+    "metrics": "e34584f664ce973abdb66d0a03c23573f39e2894b4e01ccde2b93c7ea29dd611",
+    "tests": "3589ea439fd99ccd9ed987d652968a7bce1a88cbba05638568ee7b28c9e0be86"
+  },
+  "python": "3.14.11 (main, Dec  8 2026, 12:24:15) [Clang 21.0.0 (clang-2100.4.1.1)]",
+  "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "packages": {
+    "numpy": "2.5.1",
+    "pandas": "3.0.3",
+    "scipy": "1.18.0",
+    "statsmodels": "0.14.6",
+    "scikit-learn": "1.9.0",
+    "torch": "2.13.0"
+  }
+}

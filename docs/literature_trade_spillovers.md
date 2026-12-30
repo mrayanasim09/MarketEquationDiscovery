@@ -1,6 +1,6 @@
 # Has the retest question been answered already?
 
-Checked on 2026-12-28. This is a partial search. Only abstracts and excerpts were read, so read the papers in full before citing them.
+Checked on 2026-12-28, and Altansukh et al. on 2026-12-29. This is a partial search. For Altansukh et al. the main sections of the [working paper](https://hummedia.manchester.ac.uk/schools/soss/cgbcr/discussionpapers/dpcgbcr224.pdf) were read; for the others only abstracts and excerpts. Read the papers in full before citing them.
 
 **Question:** does inflation in a country's import partners help explain its own inflation one month later, beyond what geography explains, in the EU?
 
@@ -21,4 +21,5 @@ Checked on 2026-12-28. This is a partial search. Only abstracts and excerpts wer
 
 - Geography must be a comparison, because trade and distance weights can give similar results.
 - Equal weights must be a comparison too.
-- Altansukh et al. should be read in full before the test is fixed. If they already test this for the same countries, the retest needs a different question.
+- Altansukh et al. do not answer the question in the sections read. They study how the link between domestic and foreign inflation changed between 1970 and 2013 in 13 OECD countries, eight of them in the EU today. Foreign inflation enters in the same month and with lags of up to 12 months. They compare bilateral trade weights with total-trade and GDP weights, and no comparison with distance was found.
+- They find that energy and food prices drive most month-to-month movement and that core inflation moves together less. The retest therefore needs a check on core inflation and on energy prices.

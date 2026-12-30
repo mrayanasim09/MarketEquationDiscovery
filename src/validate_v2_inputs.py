@@ -8,41 +8,37 @@ operations belong in later, separately auditable v2 pipeline stages.
 from __future__ import annotations
 
 import json
-import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 
-from src.acquisition.common import sha256
-from src.config import DATA_RAW, ROOT
+from src.acquisition.common import (
+    ACQUISITION_MANIFEST_FILE,
+    MACRO_FILE,
+    METADATA_DIR,
+    REGISTRY_FILE,
+    TRADE_FILE,
+    VALIDATION_MANIFEST_FILE,
+    sha256,
+)
+from src.config import ROOT
 
-V2_RAW = DATA_RAW / "v2"
-MACRO_DIR = V2_RAW / "macro"
-TRADE_DIR = V2_RAW / "trade"
-METADATA_DIR = V2_RAW / "metadata"
-MACRO_FILE = MACRO_DIR / "macro_observations.csv"
-TRADE_FILE = TRADE_DIR / "trade_observations.csv"
-REGISTRY_FILE = METADATA_DIR / "source_registry.csv"
 SCHEMA_FILES = [
     METADATA_DIR / "macro_observations.schema.json",
     METADATA_DIR / "trade_observations.schema.json",
     METADATA_DIR / "source_registry.schema.json",
     METADATA_DIR / "raw_manifest.schema.json",
 ]
-ACQUISITION_MANIFEST_FILE = V2_RAW / "raw_manifest.json"
-VALIDATION_MANIFEST_FILE = V2_RAW / "validation_manifest.json"
 
 MACRO_COLUMNS = [
     "entity_id", "observation_date", "variable", "value", "unit", "frequency",
-    "source_release_date", "source_identifier", "source_url", "retrieved_at",
-    "observation_status", "missing_reason",
+    "source_release_date", "source_identifier", "retrieved_at", "observation_status", "missing_reason",
 ]
 TRADE_COLUMNS = [
     "exporter", "importer", "observation_period", "trade_value", "currency_unit",
-    "frequency", "source_release_date", "source_identifier", "source_url",
-    "retrieved_at", "observation_status", "missing_reason",
+    "frequency", "source_release_date", "source_identifier", "retrieved_at", "observation_status", "missing_reason",
 ]
 REGISTRY_COLUMNS = [
     "source_identifier", "provider", "dataset_name", "frequency",
@@ -52,10 +48,7 @@ MANIFEST_DOWNLOAD_FIELDS = {
     "source_identifier", "source_url", "retrieved_at", "source_release_date",
     "sha256", "local_file", "license_note",
 }
-PERIOD_PATTERNS = {
-    "monthly": re.compile(r"\d{4}-(0[1-9]|1[0-2])$"),
-    "quarterly": re.compile(r"\d{4}Q[1-4]$"),
-}
+MONTH = r"\d{4}-(0[1-9]|1[0-2])"
 
 
 def nonempty(frame: pd.DataFrame, column: str) -> pd.Series:
@@ -63,7 +56,7 @@ def nonempty(frame: pd.DataFrame, column: str) -> pd.Series:
 
 
 def validate_directories_and_files() -> list[str]:
-    required_dirs = [MACRO_DIR, TRADE_DIR, METADATA_DIR]
+    required_dirs = [MACRO_FILE.parent, TRADE_FILE.parent, METADATA_DIR]
     required_files = [MACRO_FILE, TRADE_FILE, REGISTRY_FILE, ACQUISITION_MANIFEST_FILE, *SCHEMA_FILES]
     errors = [f"required v2 directory is missing: {path.relative_to(ROOT)}" for path in required_dirs if not path.is_dir()]
     errors.extend(
@@ -96,7 +89,7 @@ def validate_columns(frame: pd.DataFrame, expected: list[str], label: str) -> li
 
 def validate_common_metadata(frame: pd.DataFrame, label: str) -> list[str]:
     errors: list[str] = []
-    for column in ("source_release_date", "source_identifier", "source_url", "retrieved_at", "observation_status"):
+    for column in ("source_release_date", "source_identifier", "retrieved_at", "observation_status"):
         missing = int((~nonempty(frame, column)).sum())
         if missing:
             errors.append(f"{label} has {missing} missing {column} values")
@@ -105,10 +98,6 @@ def validate_common_metadata(frame: pd.DataFrame, label: str) -> list[str]:
         invalid = int(pd.to_datetime(frame[column], errors="coerce", utc=True).isna().sum())
         if invalid:
             errors.append(f"{label} has {invalid} invalid {column} values")
-    invalid_urls = int((~frame["source_url"].str.match(r"https?://", na=False)).sum())
-    if invalid_urls:
-        errors.append(f"{label} has {invalid_urls} non-HTTP source_url values")
-
     not_observed = int(frame["observation_status"].ne("observed").sum())
     if not_observed:
         errors.append(
@@ -136,9 +125,8 @@ def validate_macro(frame: pd.DataFrame) -> list[str]:
     invalid_values = int(pd.to_numeric(frame["value"], errors="coerce").isna().sum())
     if invalid_values:
         errors.append(f"macro_observations.csv has {invalid_values} missing or non-numeric value fields")
-    invalid_frequency = int((~frame["frequency"].isin(PERIOD_PATTERNS)).sum())
-    if invalid_frequency:
-        errors.append("macro_observations.csv frequency must be monthly or quarterly; annual observations are not admissible")
+    if frame["frequency"].ne("monthly").any():
+        errors.append("macro_observations.csv frequency must be monthly")
     # Two sources for one month would be added together or drop the quarter.
     keys = ["entity_id", "observation_date", "variable"]
     duplicates = int(frame.duplicated(keys).sum())
@@ -161,33 +149,14 @@ def validate_trade(frame: pd.DataFrame) -> list[str]:
     invalid_values = int(values.isna().sum() + (values < 0).sum())
     if invalid_values:
         errors.append(f"trade_observations.csv has {invalid_values} missing, non-numeric, or negative trade_value fields")
-    frequency_invalid = ~frame["frequency"].isin(PERIOD_PATTERNS)
-    if frequency_invalid.any():
-        errors.append("trade_observations.csv frequency must be monthly or quarterly; annual observations are not admissible")
-    period_invalid = pd.Series(False, index=frame.index)
-    for frequency, pattern in PERIOD_PATTERNS.items():
-        mask = frame["frequency"].eq(frequency)
-        period_invalid |= mask & ~frame["observation_period"].str.fullmatch(pattern, na=False)
-    if period_invalid.any():
-        errors.append("trade_observations.csv observation_period must be YYYY-MM for monthly or YYYYQn for quarterly rows")
+    if frame["frequency"].ne("monthly").any():
+        errors.append("trade_observations.csv frequency must be monthly")
+    if not frame["observation_period"].str.fullmatch(MONTH, na=False).all():
+        errors.append("trade_observations.csv observation_period must be YYYY-MM")
     keys = ["exporter", "importer", "observation_period"]
     duplicates = int(frame.duplicated(keys).sum())
     if duplicates:
         errors.append(f"trade_observations.csv has {duplicates} duplicate observations on {keys}")
-
-    # A value duplicated across at least three reported quarters for a directed
-    # pair is the recognizable signature of annual trade divided or copied into quarters.
-    quarterly = frame[frame["frequency"].eq("quarterly")].copy()
-    if not quarterly.empty:
-        quarterly["year"] = quarterly["observation_period"].str[:4]
-        quarterly["numeric_value"] = pd.to_numeric(quarterly["trade_value"], errors="coerce")
-        pattern = quarterly.groupby(["year", "exporter", "importer", "source_identifier"])["numeric_value"].agg(["count", "nunique"])
-        repeated = pattern[(pattern["count"] >= 3) & (pattern["nunique"] == 1)]
-        if not repeated.empty:
-            errors.append(
-                f"trade_observations.csv has {len(repeated)} constant within-year quarterly pair series; "
-                "annual-to-quarterly conversion is prohibited"
-            )
     return errors
 
 
@@ -282,8 +251,6 @@ def main() -> int:
         },
         "source_identifiers": sorted(set(macro["source_identifier"]) | set(trade["source_identifier"])),
         "manifest_downloads": len(manifest["downloads"]),
-        "raw_only": True,
-        "annual_upsampling_forbidden": True,
     }
     VALIDATION_MANIFEST_FILE.write_text(json.dumps(validation_manifest, indent=2) + "\n")
     print(

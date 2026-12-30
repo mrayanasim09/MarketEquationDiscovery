@@ -10,15 +10,16 @@
 
 ---
 
-This benchmark tests whether trade links help two graph neural networks (GNNs) forecast quarterly inflation in 20 EU countries, one, two and four quarters ahead. Each GNN is compared with the same network without links, with equal weights, and with other forecasting models. The paper is in [paper/manuscript.md](paper/manuscript.md).
+This project tests whether trade links help graph neural networks (GNNs) forecast quarterly inflation in the 27 EU countries. Fifteen model versions, from small GNNs to a global VAR, are each run with import shares, with equal weights and without links. The paper is in [paper/manuscript.md](paper/manuscript.md).
 
 What the results show:
 
-- No trade graph lowers the error of either GNN at any horizon, compared with the same network without links. The differences are 0.45 to 0.66 percentage points for the GCN and 0.02 to 0.10 for the Temporal Graph model, and none is statistically significant.
-- Trade weights beat equal weights significantly in 4 of 30 comparisons, by at most 0.023 points.
-- Neither GNN differs significantly from any of eight other models, including ARIMA and a constant 2% forecast.
+- Adding import shares never lowers the error significantly. In 41 of 45 comparisons of model version and horizon, the error is higher than without links.
+- The error common to all countries is higher with links in all 45 comparisons. The country-specific part is lower in 35, but equal weights do at least as well in 41 of 45, so this gain does not depend on who trades with whom. None of these differences is significant.
+- A seasonal autoregression for each country, without links, has a lower error than every network at every horizon, though not significantly.
+- These results do not rule out that inflation spreads along trade links. In simulated panels that follow the actual path of common inflation, a comparison with no links never finds a spillover, even a strong one. In-sample regressions have more power. Their estimates of the spillover are positive but imprecise, and the regressions were chosen or added after seeing these data.
 
-The SSRN entry is an earlier paper on 23 economies with different data. It advised central banks to track the structure of trade networks, and these EU results give no support for that advice. The test period was known when this design was fixed, so the results still need a test on unseen data.
+This work replaces an earlier SSRN paper on 23 economies with different data. That paper advised central banks to track the structure of trade networks, and these EU results give no support for that advice. The test period was known when this design was fixed, so the results still need a test on unseen data.
 
 ---
 
@@ -27,9 +28,9 @@ The SSRN entry is an earlier paper on 23 economies with different data. It advis
 ```
 .
 ├── data/raw/v2/                 # Eurostat HICP and Comext data
-├── data/processed/v2/           # Quarterly panel, trade matrices, forecast samples
+├── data/processed/v2/           # Quarterly panel and trade matrices
 ├── docs/                        # Guides and research protocols
-├── experiments/results/         # Result files (v2_2, not in the repo) and records of the old v2.1 run
+├── experiments/results/         # Result files (v2_3, not in the repo) and records of the old v2.1 run
 ├── paper/
 │   ├── manuscript.md            # The paper; edit only this copy
 │   ├── figures/                 # Drawn by src/models/paper_figures.py
@@ -38,7 +39,8 @@ The SSRN entry is an earlier paper on 23 economies with different data. It advis
 │   ├── acquisition/             # Downloads
 │   ├── ingestion/               # Parsing
 │   ├── transform/               # Quarterly features and trade matrices
-│   └── models/                  # Models, benchmark, evaluation, tables and figures
+│   ├── models/                  # Models, benchmark, evaluation, tables and figures
+│   └── retest/                  # Draft test on 1999-2009 data, on hold
 ├── tests/
 ├── reproduce.sh                 # Full run on macOS and Linux
 └── reproduce.ps1                # Full run on Windows
@@ -48,8 +50,6 @@ The SSRN entry is an earlier paper on 23 economies with different data. It advis
 
 ## Installation
 
-### Option A: pip (recommended)
-
 ```bash
 git clone https://github.com/mrayanasim09/MarketEquationDiscovery
 cd MarketEquationDiscovery
@@ -58,24 +58,17 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### Option B: Conda
-
-```bash
-conda env create -f environment.yml
-conda activate inflation-gnn
-```
-
 ---
 
 ## Running the benchmark
 
-Run the benchmark (v2.2) that the paper reports. It needs Python 3.12 or newer, takes under an hour on an Apple Silicon laptop, and writes to `experiments/results/v2_2/`:
+Run the benchmark (v2.3) that the paper reports. It needs Python 3.12 or newer, takes under an hour on an Apple Silicon laptop, and writes to `experiments/results/v2_3/`:
 
 ```bash
 ./reproduce.sh
 ```
 
-The run's result files (27 MB) are attached to the [v2.2.0 release](https://github.com/mrayanasim09/MarketEquationDiscovery/releases/tag/v2.2.0). With them in `experiments/results/v2_2/`, these commands rebuild the paper's figures and tables, then the LaTeX, PDF and Word copies:
+The result files are attached to the [v2.3.0 release](https://github.com/mrayanasim09/MarketEquationDiscovery/releases/tag/v2.3.0). [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) says where each one goes. With them in place, these commands rebuild the paper's figures and tables, then the LaTeX, PDF and Word copies:
 
 ```bash
 python -m src.models.paper_figures
@@ -83,7 +76,7 @@ python -m src.models.paper_tables
 python paper/build.py              # needs pandoc and xelatex
 ```
 
-An earlier run (v2.1) contained errors, which the paper's appendix lists. Its engine was removed; the last version is in commit `9deb0a6`.
+Two earlier runs (v2.1 and v2.2) had errors, which [CHANGELOG.md](CHANGELOG.md) lists. The v2.1 engine was removed; its last version is in commit `9deb0a6`. The v2.2 run covered 20 countries and is in the v2.2.0 release.
 
 ---
 
@@ -92,14 +85,14 @@ An earlier run (v2.1) contained errors, which the paper's appendix lists. Its en
 | Property | Value |
 |---|---|
 | Target variable | Quarterly CPI inflation, YoY (%) |
-| Countries | 20 EU countries (AUT, BEL, BGR, CYP, CZE, DEU, DNK, EST, FIN, FRA, GRC, HRV, HUN, IRL, ITA, LTU, LUX, LVA, MLT, NLD) |
+| Countries | All 27 EU countries (AUT, BEL, BGR, CYP, CZE, DEU, DNK, ESP, EST, FIN, FRA, GRC, HRV, HUN, IRL, ITA, LTU, LUX, LVA, MLT, NLD, POL, PRT, ROU, SVK, SVN, SWE) |
 | First training origin | 2012Q1 |
 | Calibration origins (interval widths) | 2015Q1 – 2016Q4 |
 | Test origins | 2017Q1 – 2025Q3 (expanding window) |
 | Forecast horizons | h = 1, 2, 4 quarters ahead |
 | Neural seeds | 20 (seeds 42 – 61) |
-| Model, graph, seed, horizon and origin combinations | 39,289 |
-| Total forecast rows | 785,780 |
+| Model, graph, seed, horizon and origin combinations | 39,390 |
+| Total forecast rows | 1,063,530 |
 
 ---
 
@@ -107,10 +100,11 @@ An earlier run (v2.1) contained errors, which the paper's appendix lists. Its en
 
 | Category | Model |
 |---|---|
-| Classical | `constant`, `persistence`, `arima`, `var`, `shrinkage_var`, `ets`, `dynamic_factor` |
+| Classical | `constant`, `seasonal`, `persistence`, `arima`, `var`, `shrinkage_var`, `ets`, `dynamic_factor` |
 | Machine learning | `ridge`, `gradient_boosting` |
 | Deep learning (non-graph) | `mlp`, `lstm`, `tcn` |
 | Graph neural networks | `gcn`, `temporal_graph` |
+| Added after the main run | `bvar` (Minnesota prior), `gvar` (global VAR), `gcn_tuned`, `temporal_graph_tuned`, `seasonal_gnar` (network autoregression), `gcn_anchored`, `temporal_graph_anchored`, `attention_anchored` |
 
 ---
 
@@ -133,7 +127,7 @@ Row `i` of a graph holds the weights that country `i` places on the others.
 
 ## Evaluation
 
-Errors are measured with MAE, RMSE, sMAPE and CRPS, plus the coverage and width of 80% and 95% prediction intervals. Each GNN is tested against the same network without links, against equal weights, and against eight other models, with a corrected Diebold-Mariano test. See [docs/STATISTICAL_TESTS.md](docs/STATISTICAL_TESTS.md).
+The paper compares mean absolute errors with Diebold-Mariano tests, splits the error into a part common to all countries and a country-specific part, and adds Clark-West tests and simulated panels with a known spillover. See [docs/STATISTICAL_TESTS.md](docs/STATISTICAL_TESTS.md).
 
 ---
 

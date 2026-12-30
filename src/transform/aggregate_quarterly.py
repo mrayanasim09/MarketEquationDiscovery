@@ -11,12 +11,12 @@ import json
 
 import pandas as pd
 
+from src.acquisition.common import MACRO_FILE, TRADE_FILE
 from src.transform.common import (
     COUNTRIES_FILE,
-    MACRO_RAW,
-    TRADE_RAW,
     V2_PROCESSED,
     ensure_output_dir,
+    joined,
     require_validated_raw,
 )
 
@@ -24,14 +24,10 @@ REQUIRED_VARIABLES = ("HICP_CP00_INDEX", "HICP_CP045_ENERGY_INDEX")
 OUT_FILE = V2_PROCESSED / "quarterly_hicp_panel.csv"
 
 
-def joined(values: pd.Series) -> str:
-    return "|".join(sorted(set(values.astype(str))))
-
-
 def main() -> int:
     require_validated_raw()
     ensure_output_dir()
-    raw = pd.read_csv(MACRO_RAW)
+    raw = pd.read_csv(MACRO_FILE)
     raw = raw[raw["variable"].isin(REQUIRED_VARIABLES)].copy()
     raw["observation_date"] = pd.to_datetime(raw["observation_date"], errors="raise")
     raw["quarter"] = raw["observation_date"].dt.to_period("Q")
@@ -68,11 +64,11 @@ def main() -> int:
     panel.to_csv(OUT_FILE, index=False)
 
     macro_countries = set(panel.loc[panel["hicp_all_items_complete"] & panel["hicp_energy_complete"], "entity_id"])
-    trade = pd.read_csv(TRADE_RAW)
+    trade = pd.read_csv(TRADE_FILE)
     trade_countries = set(trade["exporter"]) & set(trade["importer"])
-    countries = sorted(macro_countries & trade_countries)
-    if len(countries) < 20:
-        raise ValueError(f"fewer than 20 countries have both complete HICP components and bilateral trade: {len(countries)}")
+    if one_sided := macro_countries ^ trade_countries:  # dropping them silently would change the sample
+        raise ValueError(f"countries with inflation or trade data but not both: {sorted(one_sided)}")
+    countries = sorted(macro_countries)
     COUNTRIES_FILE.write_text(json.dumps(countries, indent=2) + "\n")
     print(f"Wrote {OUT_FILE}: {len(panel):,} country-quarter rows; {len(countries)} aligned macro-trade countries")
     return 0

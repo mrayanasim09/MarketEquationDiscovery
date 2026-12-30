@@ -7,6 +7,7 @@
     "CZE",
     "DEU",
     "DNK",
+    "ESP",
     "EST",
     "FIN",
     "FRA",
@@ -19,7 +20,13 @@
     "LUX",
     "LVA",
     "MLT",
-    "NLD"
+    "NLD",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE"
   ],
   "quarters": [
     "2010Q1",
@@ -89,13 +96,12 @@
   ],
   "edge_definition": "Directed exporter-to-importer sum of three monthly Comext VALUE_IN_EUROS observations.",
   "weight_files": {
-    "trade_eur": "data/processed/v2/adjacency_directed_trade_eur.npy",
-    "observed_mask": "data/processed/v2/adjacency_directed_observed_mask.npy",
-    "edge_table": "data/processed/v2/quarterly_trade_edges_directed.csv"
+    "trade_eur": "adjacency_directed_trade_eur.npy",
+    "observed_mask": "adjacency_directed_observed_mask.npy"
   },
-  "normalization": "None at transformation stage; raw euro and log1p edge weights are retained for later pre-specified model variants.",
+  "normalization": "None at transformation stage; euro weights are kept and the models normalize them.",
   "missing_pairs": "A false observed-mask entry means no complete three-month source observation; it is not a zero-trade imputation.",
   "directed": true,
-  "complete_edges": 24199,
-  "unobserved_nonself_cells": 121
+  "complete_edges": 44805,
+  "unobserved_nonself_cells": 123
 }

@@ -6,13 +6,9 @@ import argparse
 import json
 from itertools import product
 
+from src.acquisition.common import TRADE_FILE
 from src.config import ROOT
-from src.ingestion.common import (
-    TRADE_FILE,
-    append_rows,
-    load_verified_record,
-    trade_row,
-)
+from src.ingestion.common import append_rows, load_verified_record, trade_row
 from src.ingestion.macro_ingest import EUROSTAT_TO_ISO3, flat_index, ordered_categories
 from src.validate_v2_inputs import TRADE_COLUMNS
 

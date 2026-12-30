@@ -44,22 +44,23 @@ The scripts are raw-only: they save response bytes under `data/raw/v2/` and writ
 
 The UN Comtrade and IMF IMTS scripts were removed in December 2026 because the benchmark uses only Eurostat data. They remain in git history (commit 9cea78e).
 
-### Official macro source
+### Downloading a Eurostat response
 
-Get the exact, official query URL from OECD’s Developer API, IMF, Eurostat, or an NSO release/API. The release date is required:
+Get the exact query address from Eurostat. The release date is required, because it is never inferred:
 
 ```bash
-.venv/bin/python -m src.acquisition.macro_sources \
-  --url 'https://official-provider-query-url' \
-  --provider 'Organisation for Economic Co-operation and Development' \
-  --dataset-name 'Exact official dataset and CPI/energy definition' \
-  --frequency monthly \
-  --coverage-description 'Country codes, variable codes, and reference-period range' \
-  --release-lag-description 'Official published release schedule or release notice URL' \
-  --license-note 'Official dataset terms URL' \
+.venv/bin/python -m src.acquisition.download \
+  --table macro \
+  --url 'https://ec.europa.eu/eurostat/api/...' \
+  --dataset-name 'Exact dataset and series' \
+  --coverage-description 'Countries, series and months' \
+  --release-lag-description 'Release schedule' \
+  --license-note 'Dataset terms' \
   --source-release-date YYYY-MM-DD \
-  --source-identifier oecd_cpi_release_YYYY_MM_DD_slice_001
+  --source-identifier eurostat_hicp_release_YYYY_MM_DD
 ```
+
+Use `--table trade` for Comext.
 
 ## Provenance and manifest procedure
 

@@ -12,11 +12,15 @@ import csv
 import json
 from typing import Any
 
-from src.acquisition.common import ACQUISITION_RECORDS_DIR, V2_RAW, sha256
+from src.acquisition.common import (
+    ACQUISITION_MANIFEST_FILE,
+    ACQUISITION_RECORDS_DIR,
+    REGISTRY_FILE,
+    sha256,
+)
+from src.config import ROOT
 from src.validate_v2_inputs import REGISTRY_COLUMNS
 
-MANIFEST_PATH = V2_RAW / "raw_manifest.json"
-REGISTRY_PATH = V2_RAW / "metadata" / "source_registry.csv"
 REQUIRED_RECORD_FIELDS = {
     "source_identifier", "provider", "dataset_name", "frequency", "coverage_description",
     "release_lag_description", "license_note", "source_url", "source_release_date",
@@ -33,7 +37,7 @@ def load_records() -> list[dict[str, Any]]:
         missing = sorted(REQUIRED_RECORD_FIELDS - set(record))
         if missing:
             raise ValueError(f"{path} missing required fields: {missing}")
-        local = V2_RAW.parents[2] / record["local_file"]
+        local = ROOT / record["local_file"]
         if not local.is_file():
             raise FileNotFoundError(f"source payload recorded by {path} is missing: {record['local_file']}")
         if sha256(local) != record["sha256"]:
@@ -48,8 +52,8 @@ def load_records() -> list[dict[str, Any]]:
 
 
 def write_registry(records: list[dict[str, Any]]) -> None:
-    REGISTRY_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with REGISTRY_PATH.open("w", newline="") as handle:
+    REGISTRY_FILE.parent.mkdir(parents=True, exist_ok=True)
+    with REGISTRY_FILE.open("w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=REGISTRY_COLUMNS)
         writer.writeheader()
         for record in records:
@@ -69,7 +73,7 @@ def write_manifest(records: list[dict[str, Any]]) -> None:
         }
         for record in records
     ]
-    MANIFEST_PATH.write_text(json.dumps({"schema_version": "2.0", "status": "acquired_raw_payloads", "downloads": downloads}, indent=2) + "\n")
+    ACQUISITION_MANIFEST_FILE.write_text(json.dumps({"schema_version": "2.0", "status": "acquired_raw_payloads", "downloads": downloads}, indent=2) + "\n")
 
 
 def main() -> int:
@@ -86,8 +90,8 @@ def main() -> int:
         return 0
     write_registry(records)
     write_manifest(records)
-    print(f"Wrote {len(records)} registered sources to {REGISTRY_PATH}")
-    print(f"Wrote {len(records)} verified downloads to {MANIFEST_PATH}")
+    print(f"Wrote {len(records)} registered sources to {REGISTRY_FILE}")
+    print(f"Wrote {len(records)} verified downloads to {ACQUISITION_MANIFEST_FILE}")
     return 0
 
 

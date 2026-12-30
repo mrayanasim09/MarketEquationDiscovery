@@ -5,8 +5,8 @@ authors:
     given-names: "Rayyan"
     orcid: "https://orcid.org/0009-0005-7280-730X"
 title: "Do trade networks help graph neural networks forecast EU inflation? Benchmark code and data"
-version: "2.2.0"
-date-released: 2026-12-29
+version: "2.3.0"
+date-released: 2026-12-30
 url: "https://github.com/mrayanasim09/MarketEquationDiscovery"
 repository-code: "https://github.com/mrayanasim09/MarketEquationDiscovery"
 license: MIT
@@ -20,10 +20,10 @@ keywords:
   - European economies
   - spatio-temporal forecasting
 abstract: >
-  A benchmark of quarterly inflation forecasts for 20 EU countries, with forecast
-  origins from 2017Q1 to 2025Q3. It compares two graph neural networks on trade
-  graphs with the same networks without trade links, with equal weights, and with
-  twelve other models.
+  A benchmark of quarterly inflation forecasts for the 27 EU countries, with forecast
+  origins from 2017Q1 to 2025Q3. It runs graph neural networks, a global VAR and a network
+  autoregression with trade weights, with equal weights and without links, and
+  compares them with fourteen models that use no links.
 preferred-citation:
   type: article
   authors:
