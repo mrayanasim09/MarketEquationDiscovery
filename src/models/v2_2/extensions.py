@@ -171,11 +171,12 @@ def main() -> None:
     run = Run(args.trial or EXTENSIONS, trial=bool(args.trial), design=("docs/research_protocol_v2_3_extensions.md",))
     seeds, panel = CONFIG["seeds"][:2] if args.trial else CONFIG["seeds"], load_panel()
     tasks = task_list(panel)[::10] if args.trial else task_list(panel)
+    benchmark = None if args.trial else load(BENCHMARK, "forecasts", FORECAST_COLUMNS)  # a missing file stops the run here, not after an hour
     forecasts = pd.concat(over_origins(_run_origin, [(h, t, seeds) for h, t in tasks], args.workers, run), ignore_index=True)
     require_complete(forecasts, len(tasks) * len(panel.countries) * (1 + len(GRAPHS) + len(NETWORKS) * len(GRAPHS) * len(seeds)))
     tables = {"forecasts": forecasts}
-    if not args.trial:
-        tables["tests"] = paired_tests(pd.concat([load(BENCHMARK, "forecasts", FORECAST_COLUMNS), forecasts]), pairs=comparisons())
+    if benchmark is not None:
+        tables["tests"] = paired_tests(pd.concat([benchmark, forecasts]), pairs=comparisons())
     run.save(tables, seeds=seeds)
 
 

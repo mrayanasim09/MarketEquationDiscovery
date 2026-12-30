@@ -82,3 +82,6 @@ experiments/results/**
 !experiments/results/v2_3/manifest.json
 !experiments/results/v2_3_robustness/manifest.json
 !experiments/results/v2_3_extensions/manifest.json
+!experiments/results/v2_3_followup/manifest.json
+!experiments/results/v2_3_simulation/manifest.json
+!experiments/results/v2_3_power/manifest.json

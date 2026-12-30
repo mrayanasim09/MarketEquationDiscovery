@@ -54,3 +54,11 @@ If a model rarely detects b = 0.6, its result on the actual data says little abo
 
 - Nothing here is a test on unseen data. Data from before 2010 stay unopened and are reserved for a separate test (`docs/superpowers/specs/2026-12-28-correct-then-retest-design.md`).
 - The simulated spillover has the exact form of the network autoregression, which favours that model.
+
+## 5. Added after the simulation
+
+Written on 2026-12-30, after the results of section 3 and a rough version of the check below were known.
+
+In the surge designs no model found a spillover against no links in any panel, whatever its size. The simulation had tested only the realised error. The paper also uses the Clark-West test and the relative part of the error, so the same 600 panels are now used to see how often those find the spillover. Only the seasonal network autoregression is run, because it made the panels and takes a minute.
+
+Reported: how often each test is significant at the unadjusted 5% level, and the change in the relative error. With b = 0 every finding against equal weights and in the Clark-West test is a false alarm. A lower relative error against no links with b = 0 shows that this comparison alone is not evidence of a spillover.

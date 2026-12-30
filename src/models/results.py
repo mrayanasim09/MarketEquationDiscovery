@@ -26,6 +26,7 @@ ROBUSTNESS = ROOT / "experiments/results/v2_3_robustness"
 EXTENSIONS = ROOT / "experiments/results/v2_3_extensions"
 FOLLOWUP = ROOT / "experiments/results/v2_3_followup"
 SIMULATION = ROOT / "experiments/results/v2_3_simulation"
+POWER = ROOT / "experiments/results/v2_3_power"
 FORECAST_COLUMNS = ["model", "graph_variant", "seed", "horizon", "forecast_origin", "country", "mean", "actual"]
 PACKAGES = ("numpy", "pandas", "scipy", "statsmodels", "scikit-learn", "torch")
 

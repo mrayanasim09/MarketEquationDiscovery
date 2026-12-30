@@ -1,0 +1,168 @@
+{
+  "run_id": "v2-fa460ae4f41c-2d351eb7e04d-2026-12-29T221506.890606+0000",
+  "git_commit": "fa460ae4f41c7e90f9a94b079a4e36b15b626c93",
+  "dataset_version": "countries.json:sha256:0d0cfad2205980b8ff247b16f6dca8ebffb21bc18e82fb7a6decb60073055ade quarters.json:sha256:b6f3f44269ca33d410cc28505b8b903a7f17438ea8e99adce6973d945d9e9048 quarterly_feature_panel.csv:sha256:05a46a314246d296d5173d21bbc321275996d7cf7680ee3c06f036fb925820b0 adjacency_directed_trade_eur.npy:sha256:432d6788d113c487f3812a60224e0356c762d9c3a377ce760af9a731f36c957f",
+  "configuration_id": "sha256:2d351eb7e04de3ceaf0d5ca596ca827bfa0cd3df134d894635ed0a7c961b666b",
+  "execution_timestamp": "2026-12-29T22:15:06.890606+00:00",
+  "config": {
+    "version": "2.3",
+    "horizons": [
+      1,
+      2,
+      4
+    ],
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61
+    ],
+    "calibration_origins": [
+      "2015Q1",
+      "2016Q4"
+    ],
+    "test_origins": [
+      "2017Q1",
+      "2025Q3"
+    ],
+    "models": {
+      "classical": [
+        "constant",
+        "seasonal",
+        "persistence",
+        "arima",
+        "var",
+        "shrinkage_var",
+        "ets",
+        "dynamic_factor"
+      ],
+      "regression": [
+        "ridge",
+        "gradient_boosting"
+      ],
+      "neural": [
+        "mlp",
+        "lstm",
+        "tcn"
+      ],
+      "graph": [
+        "gcn",
+        "temporal_graph"
+      ]
+    },
+    "parameters": {
+      "constant": {
+        "value": 2.0
+      },
+      "arima": {
+        "max_lags": 4
+      },
+      "var": {
+        "lags": 1
+      },
+      "shrinkage_var": {
+        "penalty": 1.0
+      },
+      "ridge": {
+        "penalty": 1.0
+      },
+      "gradient_boosting": {
+        "max_iter": 100,
+        "learning_rate": 0.05,
+        "l2_regularization": 1.0,
+        "random_state": 0
+      },
+      "network": {
+        "hidden_dim": 16,
+        "epochs": 30,
+        "learning_rate": 0.01
+      }
+    },
+    "extensions": {
+      "bvar_lags": 4,
+      "tightness": [
+        0.01,
+        2.0,
+        30
+      ],
+      "tuning": {
+        "steps": [
+          10,
+          30,
+          100,
+          300
+        ],
+        "hidden_dim": [
+          4,
+          16
+        ],
+        "scale_target": [
+          false,
+          true
+        ],
+        "held_out": 4,
+        "seeds": [
+          42,
+          43,
+          44
+        ]
+      }
+    },
+    "graph_variants": [
+      "import_share",
+      "export_share",
+      "undirected",
+      "log_trade",
+      "top_k_incoming",
+      "degree_preserving_random",
+      "uniform",
+      "identity_no_trade"
+    ],
+    "comparators": [
+      "constant",
+      "seasonal",
+      "arima",
+      "ets",
+      "dynamic_factor",
+      "ridge",
+      "gradient_boosting",
+      "lstm",
+      "tcn"
+    ],
+    "false_discovery_rate": 0.05
+  },
+  "minutes": 117.3,
+  "seeds": [
+    42,
+    43
+  ],
+  "output_sha256": {
+    "simulation": "4924a711458dc5ad805d6c1df2c140d61b0da794fe01634961355c9dfe60a23f"
+  },
+  "python": "3.14.11 (main, Dec  8 2026, 12:24:15) [Clang 21.0.0 (clang-2100.4.1.1)]",
+  "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "packages": {
+    "numpy": "2.5.1",
+    "pandas": "3.0.3",
+    "scipy": "1.18.0",
+    "statsmodels": "0.14.6",
+    "scikit-learn": "1.9.0",
+    "torch": "2.13.0"
+  }
+}

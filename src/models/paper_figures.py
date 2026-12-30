@@ -13,11 +13,15 @@ from src.models.paper_tables import (
     HORIZONS,
     NAMES,
     load_panel_table,
-    with_no_trade_graph,
 )
 from src.models.results import BENCHMARK, FORECAST_COLUMNS, load
 from src.models.v2_2.config import CONFIG
-from src.models.v2_2.evaluate import CONTROL, interval, origin_losses
+from src.models.v2_2.evaluate import (
+    CONTROL,
+    fixed_interval,
+    origin_losses,
+    split_error,
+)
 
 FIGURES = ROOT / "paper/figures"
 COLORS = {"gcn": "#257de0", "temporal_graph": "#f47230"}
@@ -34,79 +38,50 @@ def _save(figure: plt.Figure, name: str) -> None:
     plt.close(figure)
 
 
-def graph_differences(tests: pd.DataFrame) -> None:
-    """Difference in MAE between each graph and the no-trade graph, with 95% intervals from the test's standard error."""
-    primary = tests[(tests.family == "primary") & (tests.comparator == CONTROL)].set_index(["model", "horizon", "graph_variant"]).sort_index()
+def graph_differences(forecasts: pd.DataFrame) -> None:
+    """Difference in MAE between each graph and the same network without links, with 95% fixed-smoothing intervals."""
+    losses = origin_losses(forecasts[forecasts.model.isin(GRAPH_MODELS)], ["model"])
     graphs = [graph for graph in reversed(CONFIG["graph_variants"]) if graph != CONTROL]
     figure, axes = plt.subplots(2, len(HORIZONS), figsize=(10, 6), sharey=True, sharex="row")
     for row, model in zip(axes, GRAPH_MODELS, strict=True):
         for axis, horizon in zip(row, HORIZONS, strict=True):
-            part = primary.loc[(model, horizon)].loc[graphs]
+            differences = [(losses[(model, horizon, graph)] - losses[(model, horizon, CONTROL)]).to_numpy() for graph in graphs]
             axis.axvline(0, color=GRAY, linewidth=1)
-            axis.hlines(graphs, *interval(part), color=COLORS[model], linewidth=2)
-            axis.plot(part.loss_difference, graphs, "o", color=COLORS[model], markersize=7, markeredgecolor="white")
+            axis.hlines(graphs, *zip(*map(fixed_interval, differences), strict=True), color=COLORS[model], linewidth=2)
+            axis.plot([difference.mean() for difference in differences], graphs, "o", color=COLORS[model], markersize=7, markeredgecolor="white")
             axis.set_title(f"{NAMES[model]}, h = {horizon}", fontsize=10)
             axis.grid(axis="y", visible=False)
-    figure.supxlabel("Difference in MAE from the no-trade graph (pp); right of zero is worse", fontsize=10)
+    figure.supxlabel("Difference in MAE from the network without links (pp); right of zero is worse", fontsize=10)
     _save(figure, "graph_differences.png")
 
 
 def gap_over_time(forecasts: pd.DataFrame, panel: pd.DataFrame) -> None:
-    """Inflation known at each origin, and the import-share graph's extra error at h = 1."""
-    loss = origin_losses(forecasts[(forecasts.horizon == 1) & forecasts.model.isin(GRAPH_MODELS)], ["model"])
+    """Inflation known at each origin, and what import shares add to the common and the relative error at h = 1."""
+    parts = split_error(forecasts[(forecasts.horizon == 1) & forecasts.model.isin(GRAPH_MODELS)])
     average = panel.groupby("quarter").cpi_yoy.mean().shift(1)  # quarter t-1 is the last one known at origin t
-    figure, (top, bottom) = plt.subplots(2, 1, figsize=(9, 5.5), sharex=True, height_ratios=(1, 1.6))
-    for model in GRAPH_MODELS:
-        gap = loss[(model, 1, "import_share")] - loss[(model, 1, CONTROL)]
-        bottom.plot(gap.index, gap, color=COLORS[model], linewidth=2, label=NAMES[model])
+    figure, (top, *panels) = plt.subplots(3, 1, figsize=(9, 6.5), sharex=True, height_ratios=(1, 1.3, 1.3))
+    for axis, model in zip(panels, GRAPH_MODELS, strict=True):
+        for part, label, color, style in zip(parts, ("Common part", "Relative part"), (COLORS[model], INK), ("-", "--"), strict=True):
+            loss = origin_losses(part, ["model"])
+            gap = loss[(model, 1, "import_share")] - loss[(model, 1, CONTROL)]
+            axis.plot(gap.index, gap, style, color=color, linewidth=2, label=label)
+        axis.axhline(0, color=GRAY, linewidth=1)
+        axis.set_ylabel(f"{NAMES[model]}:\nextra error (pp)")
+        axis.legend(frameon=False, loc="upper left")
     top.plot(gap.index, average.loc[gap.index], color=INK, linewidth=2)
     top.set_ylabel("Inflation in t-1 (%)")
-    bottom.axhline(0, color=GRAY, linewidth=1)
-    bottom.set_ylabel("Extra error of\nimport_share (pp)")
-    bottom.legend(frameon=False, loc="upper left")
-    bottom.set_xticks(range(0, len(gap), 4), gap.index[::4])
-    bottom.set_xlabel("Forecast origin")
+    axis.set_xticks(range(0, len(gap), 4), gap.index[::4])
+    axis.set_xlabel("Forecast origin")
     _save(figure, "gap_over_time.png")
 
 
-def model_errors(metrics: pd.DataFrame) -> None:
-    """MAE by model; lines show the range over seeds. The VAR explodes at one origin and is left out."""
-    mae = with_no_trade_graph(metrics[(metrics.metric == "mae") & (metrics.model != "var")])
-    figure, axes = plt.subplots(1, len(HORIZONS), figsize=(11, 4.6))
-    for axis, horizon in zip(axes, HORIZONS, strict=True):
-        part = mae[mae.horizon == horizon].groupby("model").value.agg(["mean", "min", "max"]).sort_values("mean", ascending=False)
-        labels, colors = [NAMES[model] for model in part.index], [COLORS.get(model, GRAY) for model in part.index]
-        axis.hlines(labels, part["min"], part["max"], color=colors, linewidth=2)
-        axis.scatter(part["mean"], labels, color=colors, s=45, edgecolor="white", zorder=3)
-        axis.set(title=f"h = {horizon}", xlabel="MAE (pp)", xlim=(0, None))
-        axis.grid(axis="y", visible=False)
-    _save(figure, "model_errors.png")
-
-
-def interval_coverage(metrics: pd.DataFrame) -> None:
-    """Coverage of the 80% and 95% intervals, averaged over horizons."""
-    figure, axes = plt.subplots(1, 2, figsize=(10, 4.6), sharey=True)
-    order = None
-    for axis, level in zip(axes, (80, 95), strict=True):
-        part = with_no_trade_graph(metrics[metrics.metric == f"interval_coverage_{level}"]).groupby("model").value.mean()
-        order = part.sort_values().index if order is None else order
-        part = part.loc[order]
-        axis.axvline(level / 100, color=INK, linewidth=1, linestyle="--")
-        axis.scatter(part, [NAMES[model] for model in order], color=[COLORS.get(model, GRAY) for model in order], s=45, zorder=3)
-        axis.set(title=f"{level}% interval", xlabel="Share of outcomes inside", xlim=(0, 1))
-        axis.grid(axis="y", visible=False)
-    _save(figure, "interval_coverage.png")
-
-
 def main() -> None:
-    forecasts, metrics, tests = load(BENCHMARK, "forecasts", FORECAST_COLUMNS), load(BENCHMARK, "metrics"), load(BENCHMARK, "tests")
+    forecasts = load(BENCHMARK, "forecasts", FORECAST_COLUMNS)
     FIGURES.mkdir(exist_ok=True)
     with plt.rc_context(STYLE):
-        graph_differences(tests)
+        graph_differences(forecasts)
         gap_over_time(forecasts, load_panel_table())
-        model_errors(metrics)
-        interval_coverage(metrics)
-    print(f"Wrote 4 figures to {FIGURES}")
+    print(f"Wrote 2 figures to {FIGURES}")
 
 
 if __name__ == "__main__":

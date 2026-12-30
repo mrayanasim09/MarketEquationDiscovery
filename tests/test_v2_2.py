@@ -14,7 +14,7 @@ from src.models.v2_2.forecasters import (
     shrinkage_var_forecast,
     training_origins,
 )
-from src.models.v2_2.graphs import GRAPH_VARIANTS, build
+from src.models.v2_2.graphs import build
 from src.models.v2_2.panel import load_panel
 from src.models.v2_2.run import calibration_tasks, interval_scales, task_list
 
@@ -34,7 +34,7 @@ def test_import_share_weights_a_country_by_its_own_suppliers(panel):
     assert share[austria, germany] > 0.3  # Germany is Austria's largest supplier
 
 
-@pytest.mark.parametrize("variant", GRAPH_VARIANTS)
+@pytest.mark.parametrize("variant", CONFIG["graph_variants"])
 def test_graphs_have_no_self_loop_and_rows_sum_to_one(panel, variant):
     graph = build(panel.trade[-1], variant, np.random.default_rng(0))
     assert np.all(np.diag(graph) == 0)
@@ -56,7 +56,7 @@ def test_random_graphs_are_not_shared_between_seeds(panel, monkeypatch):
 
 
 @pytest.mark.parametrize("model", GRAPH_MODELS)
-@pytest.mark.parametrize("variant", GRAPH_VARIANTS)
+@pytest.mark.parametrize("variant", CONFIG["graph_variants"])
 def test_own_history_changes_the_forecast_under_every_graph(panel, model, variant):
     t = panel.index("2020Q1")
     changed = panel.copy()
@@ -156,7 +156,7 @@ def _forecast_frame(errors: dict[tuple[str, str], float]) -> pd.DataFrame:
 
 
 def test_paired_tests_find_a_known_difference():
-    errors = {("gcn", v): 1.0 for v in GRAPH_VARIANTS} | {("temporal_graph", v): 1.0 for v in GRAPH_VARIANTS}
+    errors = {("gcn", v): 1.0 for v in CONFIG["graph_variants"]} | {("temporal_graph", v): 1.0 for v in CONFIG["graph_variants"]}
     errors[("gcn", "import_share")] = 0.5
     errors |= {(c, "none"): 1.0 for c in CONFIG["comparators"]}
     result = paired_tests(_forecast_frame(errors), horizons=[1])

@@ -1,4 +1,4 @@
-"""Checks made after a critical review: python -m src.models.v2_2.followup
+"""Checks made after a critical review: python -m src.models.v2_2.followup, then with --simulate and with --power
 
 The design is docs/research_protocol_v2_3_followup.md. It adds a seasonal network autoregression, networks that
 start from the seasonal forecast, and simulated panels with a known spillover. Earlier results are never changed.
@@ -13,8 +13,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.models.results import FOLLOWUP, SIMULATION, Run
+from src.models.results import FOLLOWUP, POWER, SIMULATION, Run
 from src.models.v2_2.config import CONFIG
+from src.models.v2_2.evaluate import (
+    clark_west,
+    fixed_smoothing_p,
+    origin_losses,
+    split_error,
+)
 from src.models.v2_2.forecasters import (
     NETWORKS,
     Training,
@@ -125,24 +131,47 @@ def _run_panel(job: tuple[int, float, str]) -> pd.DataFrame:
     return frame.groupby(["model", "graph_variant", "forecast_origin"], as_index=False).mae.mean().assign(panel=number, spillover=spillover, shock=shock)
 
 
+def panel_tests(job: tuple[int, float, str]) -> pd.DataFrame:
+    """What the Clark-West test and the relative error say in one simulated panel, for the model that made it."""
+    number, spillover, shock = job
+    panel = simulated_panel(load_panel(), spillover, shock, number)
+    frame = pd.concat([rows(panel, h, t, seasonal_network_ar(panel, h, t, graph), graph_variant=graph)
+                       for graph in GRAPHS for h, t in task_list(panel) if h == 1])
+    relative = origin_losses(split_error(frame)[1], []).loc[1]
+    part = dict(list(frame.groupby("graph_variant")))
+    found = []
+    for reference in ("identity_no_trade", "uniform"):
+        difference = (relative.loc["import_share"] - relative.loc[reference]).to_numpy()
+        found.append(("relative", "import_share", reference, 100 * difference.mean() / relative.loc[reference].mean(),
+                      difference.mean() < 0 and fixed_smoothing_p(difference) < 0.05))
+    for graph in ("import_share", "uniform"):
+        found.append(("clark_west", graph, "identity_no_trade", np.nan, clark_west(part[graph], part["identity_no_trade"])[1] < 0.05))
+    return pd.DataFrame(found, columns=["test", "tested", "reference", "change", "found"]).assign(panel=number, spillover=spillover, shock=shock)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--trial", type=Path, metavar="FOLDER", help="every twentieth origin, two seeds and one panel per design, written to FOLDER; skips the commit check")
+    parser.add_argument("--trial", type=Path, metavar="FOLDER", help="every twentieth origin and two seeds, or one panel per design, written to FOLDER; skips the commit check")
+    parser.add_argument("--simulate", action="store_true", help="run the simulated panels instead; takes hours")
+    parser.add_argument("--power", action="store_true", help="run the other tests on the simulated panels, for the true model only; about a minute")
     parser.add_argument("--workers", type=int, default=5)
     args = parser.parse_args()
-    folders = (args.trial / "forecasts", args.trial / "simulation") if args.trial else (FOLLOWUP, SIMULATION)
-    # Both are checked now, while HEAD is the code that runs. The simulation takes hours, so the forecasts are saved first.
-    run, simulated = (Run(folder, trial=bool(args.trial), design=("docs/research_protocol_v2_3_followup.md",)) for folder in folders)
-    seeds, panel, panels = CONFIG["seeds"][:2] if args.trial else CONFIG["seeds"], load_panel(), 1 if args.trial else PANELS
+    # Three commands, so that each records the commit its own workers read.
+    run = Run(args.trial or (POWER if args.power else SIMULATION if args.simulate else FOLLOWUP), trial=bool(args.trial), design=("docs/research_protocol_v2_3_followup.md",))
+    seeds, panel = CONFIG["seeds"][:2] if args.trial or args.simulate else CONFIG["seeds"], load_panel()
+    jobs = [(number, spillover, shock) for number in range(1 if args.trial else PANELS) for spillover in SPILLOVERS for shock in SHOCKS]
+    if args.power:
+        return run.save({"tests": pd.concat(over_origins(panel_tests, jobs, args.workers, run), ignore_index=True)})
+    if args.simulate:
+        simulation = pd.concat(over_origins(_run_panel, jobs, args.workers, run), ignore_index=True)
+        models, origins = 1 + len(CONFIG["models"]["graph"]) + len(NETWORKS), sum(h == 1 for h, _ in task_list(panel))
+        if not np.isfinite(simulation.mae).all() or len(simulation) != len(jobs) * models * len(GRAPHS) * origins:
+            raise RuntimeError("the simulation is incomplete")
+        return run.save({"simulation": simulation}, seeds=seeds)
     tasks = task_list(panel)[::20] if args.trial else task_list(panel)
     forecasts = pd.concat(over_origins(_run_origin, [(h, t, seeds) for h, t in tasks], args.workers, run), ignore_index=True)
     require_complete(forecasts, len(tasks) * len(panel.countries) * len(GRAPHS) * (1 + len(NETWORKS) * len(seeds)))
     run.save({"forecasts": forecasts}, seeds=seeds)
-    jobs = [(number, spillover, shock) for number in range(panels) for spillover in SPILLOVERS for shock in SHOCKS]
-    simulation = pd.concat(over_origins(_run_panel, jobs, args.workers, simulated), ignore_index=True)
-    if not np.isfinite(simulation.mae).all() or len(simulation) != len(jobs) * 6 * len(GRAPHS) * 35:
-        raise RuntimeError("the simulation is incomplete")
-    simulated.save({"simulation": simulation}, seeds=CONFIG["seeds"][:2])
 
 
 if __name__ == "__main__":

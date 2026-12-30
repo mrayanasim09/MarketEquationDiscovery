@@ -80,9 +80,9 @@ def main() -> None:
     args = parser.parse_args()
     run, panel = Run(ROBUSTNESS), load_panel()
     simple, jobs = simple_models(panel), [(setting, seed) for seed in CONFIG["seeds"] for setting in SETTINGS]
-    graph = pd.concat(over_origins(retrain, jobs, args.workers, run), ignore_index=True)
     per_version = len(task_list(panel)) * len(panel.countries)
     require_complete(simple, per_version * (len(SEASONAL) + len(LINEAR) * len(GRAPHS)))
+    graph = pd.concat(over_origins(retrain, jobs, args.workers, run), ignore_index=True)
     require_complete(graph, per_version * len(jobs) * len(CONFIG["models"]["graph"]) * len(GRAPHS))
     run.save({"simple_forecasts": simple, "graph_forecasts": graph}, seeds=CONFIG["seeds"])
 

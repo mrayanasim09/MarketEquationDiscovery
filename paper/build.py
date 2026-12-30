@@ -5,6 +5,7 @@ Needs pandoc and xelatex. The LaTeX preamble is kept from paper/manuscript.tex.
 """
 from __future__ import annotations
 
+import itertools
 import re
 import shutil
 import subprocess
@@ -50,7 +51,7 @@ def build_tex(markdown: str, old_tex: str) -> str:
     abstract = to_latex(meta["abstract"]).strip()
     # A title inside its longtable cannot be split from it by a page break.
     latex_body, titles = re.subn(
-        r"\\textbf\{(Table \d+:[^\n]*)\}\n\n(\{\\def\\LTcaptype\{none\}[^\n]*\n\\begin\{longtable\}[^\n]*\n)",
+        r"\\textbf\{(Table [A-Z]?\d+:[^\n]*)\}\n\n(\{\\def\\LTcaptype\{none\}[^\n]*\n\\begin\{longtable\}[^\n]*\n)",
         r"\2\\caption*{\\textbf{\1}}\\\\\n",
         to_latex(body),
     )
@@ -60,6 +61,16 @@ def build_tex(markdown: str, old_tex: str) -> str:
         f"{preamble}\\begin{{document}}\n\\maketitle\n\\begin{{abstract}}\n{abstract}\n\\end{{abstract}}\n\n"
         f"{latex_body}\n\\end{{document}}\n"
     )
+
+
+def build_word(markdown: str) -> str:
+    """The same paper with what Word needs in the text: author lines and figure numbers."""
+    front, body = markdown.removeprefix("---\n").split("\n---\n", 1)
+    meta = yaml.safe_load(front)
+    meta["author"] = [f"{a['name']}, {a['affiliation']}, {a['email']}, ORCID {a['orcid']}" for a in meta["author"]]
+    number = itertools.count(1)
+    body = re.sub(r"^!\[", lambda _: f"![Figure {next(number)}: ", body, flags=re.M)
+    return f"---\n{yaml.safe_dump(meta, allow_unicode=True)}---\n{body}"
 
 
 def main() -> None:
@@ -74,7 +85,10 @@ def main() -> None:
             if latex.returncode:
                 raise SystemExit(f"xelatex failed:\n{latex.stdout[-3000:]}")
         shutil.copy(Path(folder) / "manuscript.pdf", PAPER / "manuscript.pdf")
-    subprocess.run(["pandoc", str(source), "-o", str(PAPER / "manuscript.docx")], cwd=ROOT, check=True)
+    subprocess.run(
+        ["pandoc", "-f", "markdown", "--columns=130", "-o", str(PAPER / "manuscript.docx")],
+        input=build_word(source.read_text()), text=True, cwd=ROOT, check=True,
+    )
 
 
 if __name__ == "__main__":
