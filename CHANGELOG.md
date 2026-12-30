@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- Section 6.2 of the paper: the comparison with Angelopoulos et al. (2026) now says that the targets and forecast distances differ, and describes their benchmarks more exactly. It also no longer says that our networks do not beat ARIMA: some have a lower error, though not significantly.
+
 ## [2.3.0] - 2026-12-30
 ### Added
 - Protocol v2.3 and trade data for all 27 EU countries. The first 20 had been cut off alphabetically.
