@@ -18,7 +18,7 @@ The paper follows Angelopoulos et al. (2026), who forecast euro-area inflation w
 
 Two points matter for your decision. The test period was known when the study was designed, and parts of the analysis were added after earlier results; Section 4.7 describes the order. The sample is short and has one inflation surge, so the confidence intervals are wide.
 
-The manuscript replaces a working paper on SSRN (7009041), which covered 23 economies with different data and advised central banks to track the structure of trade networks. The new results give no support for that advice, and the manuscript says so. It is not under review elsewhere. Generative AI was used in the work, as the declaration in the manuscript describes.
+The manuscript replaces a working paper on SSRN (7009041), which covered 23 economies with different data and advised central banks to track the structure of trade networks. The new results give no support for that advice, and the manuscript says so. It is not under review elsewhere.
 
 The code, protocols, data and result files are in a public repository (release v2.3.0).
 

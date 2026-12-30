@@ -19,6 +19,8 @@ SSRN does not keep the old version, so download the old PDF first if you want a 
 
 Submit at <https://authors.wiley.com/journal/for>. There is no submission fee, reviewers see the author's name, and preprints are allowed ([author guidelines](https://onlinelibrary.wiley.com/page/journal/1099131x/homepage/forauthors.html), read on 2026-12-30).
 
+Before uploading, add the disclosures that [Wiley's guidelines](https://authorservices.wiley.com/ethics-guidelines/index.html) require to the Declarations section of the manuscript, then rebuild it. The paper in this repository does not contain them.
+
 | The form asks for | Use |
 |---|---|
 | Main Document, LaTeX .tex File | `paper/manuscript.tex` |

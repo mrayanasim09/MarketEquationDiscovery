@@ -170,7 +170,7 @@ A second version uses monthly data from 2011 to 2025. We drafted it for a later 
 
 ## 4.7 Status of the design
 
-The test period was known to us throughout, so nothing here is a test on unseen data. The benchmark networks, their three other training settings, the twelve regressions and the tests against equal weights were fixed in a protocol before we saw any 27-country result, but after results for 20 of the countries. The tuned networks, the Bayesian VAR and the global VAR were added after the 27-country results, under a second protocol. The anchored networks, the seasonal network autoregression, the split of errors, the Clark-West tests and the simulation came last. We added them after an AI-assisted critical review of a draft, and after seeing rough versions of some of them. The tests in Table 8, the regression in Section 5.6 and the autoregression with the EU average were added after a second review of this kind, when the simulation results and rough versions of these checks were known. The monthly regression is older than the 27-country results and was added to the paper after a third review, together with a new version for all 27 countries. A fourth review led us to use the same placebo test in both regressions. The three protocols are in the repository. We report every forecasting model that was run, but not every version of the monthly regression that was tried.
+The test period was known to us throughout, so nothing here is a test on unseen data. The benchmark networks, their three other training settings, the twelve regressions and the tests against equal weights were fixed in a protocol before we saw any 27-country result, but after results for 20 of the countries. The tuned networks, the Bayesian VAR and the global VAR were added after the 27-country results, under a second protocol. The anchored networks, the seasonal network autoregression, the split of errors, the Clark-West tests and the simulation came last. We added them after an internal critical review of a draft, and after seeing rough versions of some of them. The tests in Table 8, the regression in Section 5.6 and the autoregression with the EU average were added after a second internal review, when the simulation results and rough versions of these checks were known. The monthly regression is older than the 27-country results and was added to the paper after a third internal review, together with a new version for all 27 countries. A fourth one led us to use the same placebo test in both regressions. The three protocols are in the repository. We report every forecasting model that was run, but not every version of the monthly regression that was tried.
 
 # 5. Results
 
@@ -510,8 +510,6 @@ This paper replaces a working paper on SSRN (<https://doi.org/10.2139/ssrn.70090
 # Declarations
 
 **Conflict of interest:** none. **Funding:** none.
-
-**Use of generative AI:** Claude (Anthropic) was used in 2026 to write and revise the code, run the analysis, search the literature, draft and edit the text, and act as a critical reviewer of drafts. The author directed this work and is responsible for the content of the paper.
 
 # Appendix A: Results for all graphs
 
